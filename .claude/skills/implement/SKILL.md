@@ -26,5 +26,5 @@ Protocol: `protocol/LINEAR.md`. Find the issue in the realm's Linear project and
    No AI attribution anywhere.
 9. `gh pr checks <n> --watch --interval 30`. Green and no `hold` → `gh pr merge <n> --squash
    --delete-branch`, then move the issue to `Done`. Red → fix on the branch; after two failed attempts
-   leave the PR open and write on the issue what fails.
+   leave the PR open and write on the issue what fails, under `### 작업 기록`.
 10. Something durable that the code does not show goes in `realms/<realm>/memory/`, in a citadel PR.

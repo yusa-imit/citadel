@@ -8,7 +8,7 @@ argument-hint: <name>
    first consumer is not started.
 2. Write `specs/<name>.PRD.md` and `specs/<name>.json`;
    `python3 scripts/scaffold.py <name> --out <dir>`; `cd <dir>/<name> && zig build test`.
-3. After the owner's yes: `gh repo create`, push `main`, then in citadel
+3. After the owner's yes: `gh repo create yusa-imit/<name> --public --source . --push`, then in citadel
    `git submodule add -b main <url> repos/<name>`.
 4. `realms/<name>/REALM.md` from `realms/_template/`; add the repo to `zr-repos.toml` and
    `docs/KINGDOM.md`.

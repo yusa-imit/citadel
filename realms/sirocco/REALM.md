@@ -61,9 +61,8 @@ concern, assembled only in `src/runtime.zig`.
 - Servers shut down gracefully: stop accepting -> drain in-flight -> force close, in order.
 - File size cap: 800 lines, one concept per file (stricter than the kingdom's per-function
   line-count rule).
-- `docs/plans/000-inherited.md` carries a per-item supersession table against the ADR;
-  `docs/plans/NNN-*.md` (plan 002+) is the source of truth for what's actually being built
-  next, not `000-inherited.md`'s original checklists.
+- `docs/plans/` is history (`000-inherited.md` carries a per-item supersession table against the ADR).
+  What is built next is in Linear.
 
 ## Layout
 
