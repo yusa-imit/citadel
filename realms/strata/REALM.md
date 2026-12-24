@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Layer | foundation |
-| Path | `/Users/fn/codespace/strata` |
+| Path | `/Users/fn/codespace/citadel/repos/strata` |
 | GitHub | `yusa-imit/strata` |
 | Version | 0.1.0 (`build.zig.zon`) · latest tag none (unreleased) |
 | Zig | 0.15.2 — migrating to 0.16.0 under plan `001` (probe: 1 error, trivial, <1h) |

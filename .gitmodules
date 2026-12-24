@@ -1,0 +1,36 @@
+[submodule "repos/sailor"]
+	path = repos/sailor
+	url = https://github.com/yusa-imit/sailor.git
+	branch = main
+[submodule "repos/sigil"]
+	path = repos/sigil
+	url = https://github.com/yusa-imit/sigil.git
+	branch = main
+[submodule "repos/silica"]
+	path = repos/silica
+	url = https://github.com/yusa-imit/silica.git
+	branch = main
+[submodule "repos/sirocco"]
+	path = repos/sirocco
+	url = https://github.com/yusa-imit/sirocco.git
+	branch = main
+[submodule "repos/strata"]
+	path = repos/strata
+	url = https://github.com/yusa-imit/strata.git
+	branch = main
+[submodule "repos/synod"]
+	path = repos/synod
+	url = https://github.com/yusa-imit/synod.git
+	branch = main
+[submodule "repos/zoltraak"]
+	path = repos/zoltraak
+	url = https://github.com/yusa-imit/zoltraak.git
+	branch = main
+[submodule "repos/zr"]
+	path = repos/zr
+	url = https://github.com/yusa-imit/zr.git
+	branch = main
+[submodule "repos/zuda"]
+	path = repos/zuda
+	url = https://github.com/yusa-imit/zuda.git
+	branch = main

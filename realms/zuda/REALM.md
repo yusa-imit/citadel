@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Layer | Library |
-| Path | `/Users/fn/codespace/zuda` |
+| Path | `/Users/fn/codespace/citadel/repos/zuda` |
 | GitHub | `yusa-imit/zuda` |
 | Version | 2.3.0 (`build.zig.zon`) · latest tag v2.3.0 (92 commits ahead, unreleased) |
 | Zig | 0.15.2 (migrating to 0.16.0 under plan `001`) |

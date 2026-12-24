@@ -1,4 +1,4 @@
-# citadel tasks — run with `zr <task>` from this directory (zr: ../zr/zig-out/bin/zr or install.sh)
+# citadel tasks — run with `zr <task>` from this directory (zr: repos/zr/zig-out/bin/zr or install.sh)
 
 [tasks.sync]
 description = "Clone missing / pull all kingdom repos"

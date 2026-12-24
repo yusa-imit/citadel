@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Layer | Service |
-| Path | `/Users/fn/codespace/silica` |
+| Path | `/Users/fn/codespace/citadel/repos/silica` |
 | GitHub | `yusa-imit/silica` |
 | Version | 1.0.1 (`build.zig.zon`) · latest tag v1.0.1 |
 | Zig | 0.15.2 — migrating to 0.16.0 under plan `001` |

@@ -1,16 +1,31 @@
-# citadel — operator instructions
+# citadel — workspace instructions
 
-**Scope**: only for sessions whose cwd is `citadel`. A realm session sees this file because citadel
-is attached with `--add-dir`; in that case ignore it and follow `core/KINGDOM.md`.
+citadel is the workspace for the nine Zig repos, checked out as submodules in `repos/`. How to work
+across them is in `core/KINGDOM.md` ("Working across repos"), which loads through the symlink
+`/Users/fn/codespace/CLAUDE.md`. This file covers citadel itself.
 
-citadel is the control room of the Zig kingdom. The shared brain is `core/KINGDOM.md`, reached
-by every realm session through the symlink `/Users/fn/codespace/CLAUDE.md`; shared rules are
-`core/rules/` via `/Users/fn/codespace/.claude/rules`. This file is only for sessions whose cwd
-is citadel (the daily `citadel-cycle` job and interactive operator work).
+## Commands
+
+```
+python3 scripts/ws.py setup              after a fresh clone: check out submodules, set git config
+python3 scripts/ws.py sync | status      update the repos | one row per repo
+python3 scripts/ws.py test --affected    changed repos + consumers built against the change
+python3 scripts/ws.py pins | bump <lib>  see | update dependency pins
+python3 scripts/ws.py zig <repo> <args>  run the right Zig inside a repo
+python3 scripts/tests/test_ws.py         tests for the tool
+```
+
+- Commit inside `repos/<repo>` first and push it, then commit the pointer in citadel. `setup` sets
+  `push.recurseSubmodules=check`, so git refuses a citadel push that names an unpushed commit.
+- Plain `git submodule update` checks out the recorded versions with a detached HEAD. Use it only
+  to reproduce a recorded state; `ws.py sync` returns to `main`.
+- Build output of failed tests is in `.ws/logs/<repo>.log`.
 
 ## Layout
 
 ```
+repos/<repo>/            the nine Zig repos (git submodules, branch main)
+scripts/ws.py            cross-repo tool: sync, status, test, pins, bump
 core/KINGDOM.md          the core consciousness (loads everywhere)
 core/CONTRACT.md         system-prompt hard rules (appended to every realm session)
 core/rules/*.md          kingdom rules; tiger-style.md and zig-0.16.md are path-scoped to Zig
@@ -28,7 +43,7 @@ scripts/scaffold.py      new component repo from specs/ + templates/
 docs/KINGDOM.md          map · docs/ROADMAP.md cross-repo order
 ```
 
-## How a realm session is launched
+## How a realm session is launched (dormant since 2026-12-24)
 
 ```
 cd /Users/fn/codespace/<realm>
@@ -60,4 +75,4 @@ drift.
   asked for it in this session.
 - Realm memory is written by realm cycles; the citadel cycle only compacts it.
 - Foundation repo skeletons come from `templates/repo` (code and docs only, no AI files).
-- Never push to `main` of a realm from citadel; open a PR in that repo.
+- Never push to `main` of a repo under `repos/`; open a PR in that repo.

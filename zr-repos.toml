@@ -7,58 +7,58 @@ name = "zig-kingdom"
 # ── Foundation layer ─────────────────────────────────────────────────────────
 [repos.sigil]
 url = "git@github.com:yusa-imit/sigil.git"
-path = "../sigil"
+path = "repos/sigil"
 branch = "main"
 tags = ["foundation", "lib", "zig"]
 
 [repos.sirocco]
 url = "git@github.com:yusa-imit/sirocco.git"
-path = "../sirocco"
+path = "repos/sirocco"
 branch = "main"
 tags = ["foundation", "lib", "zig"]
 
 [repos.strata]
 url = "git@github.com:yusa-imit/strata.git"
-path = "../strata"
+path = "repos/strata"
 branch = "main"
 tags = ["foundation", "lib", "zig"]
 
 [repos.synod]
 url = "git@github.com:yusa-imit/synod.git"
-path = "../synod"
+path = "repos/synod"
 branch = "main"
 tags = ["foundation", "lib", "zig"]
 
 # ── Library layer ────────────────────────────────────────────────────────────
 [repos.zuda]
 url = "git@github.com:yusa-imit/zuda.git"
-path = "../zuda"
+path = "repos/zuda"
 branch = "main"
 tags = ["lib", "zig"]
 
 [repos.sailor]
 url = "git@github.com:yusa-imit/sailor.git"
-path = "../sailor"
+path = "repos/sailor"
 branch = "main"
 tags = ["lib", "zig", "tui"]
 
 # ── Tooling ──────────────────────────────────────────────────────────────────
 [repos.zr]
 url = "git@github.com:yusa-imit/zr.git"
-path = "../zr"
+path = "repos/zr"
 branch = "main"
 tags = ["tool", "zig"]
 
 # ── Services ─────────────────────────────────────────────────────────────────
 [repos.silica]
 url = "git@github.com:yusa-imit/silica.git"
-path = "../silica"
+path = "repos/silica"
 branch = "main"
 tags = ["service", "zig", "database"]
 
 [repos.zoltraak]
 url = "git@github.com:yusa-imit/zoltraak.git"
-path = "../zoltraak"
+path = "repos/zoltraak"
 branch = "main"
 tags = ["service", "zig", "cache"]
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Layer | foundation |
-| Path | `/Users/fn/codespace/synod` |
+| Path | `/Users/fn/codespace/citadel/repos/synod` |
 | GitHub | `yusa-imit/synod` |
 | Version | 0.4.0 (`build.zig.zon`) · latest tag v0.4.0 (2026-10-14, PR #54) |
 | Zig | 0.15.2 (migrating to 0.16.0 under plan 001) |

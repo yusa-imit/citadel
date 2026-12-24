@@ -5,3 +5,6 @@
 .zr_history
 workflows/.export-raw.json
 realms/*/auto-memory/
+
+# scripts/ws.py test logs
+.ws/

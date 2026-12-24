@@ -11,9 +11,9 @@
   toolchain migration as MINOR; its wire protocols and file formats are the compatibility surface.
 - Foundation repos stay `0.x` until two consumers depend on them; MINOR may break during `0.x`.
 - Consumers pin foundation and library dependencies by tag URL + hash. `git+…?ref=main` is
-  forbidden. Consumers converge on the newest tag of each kingdom dependency; `/status` in
-  citadel diffs every `build.zig.zon` and lists laggards (`zr-repos.toml [deps]` lists edges,
-  not versions).
+  forbidden. Consumers converge on the newest tag of each kingdom dependency;
+  `scripts/ws.py pins` lists every pin and `pins --check` fails when they differ.
 - Tagging: `git tag -a vX.Y.Z -m "Release vX.Y.Z"`, `gh release create` with the changelog
-  section, then open `migration` issues on each consumer (`from:<repo>` label) listing the API
-  changes they must absorb.
+  section. Then `scripts/ws.py bump <repo>` repins the consumers, one PR each, in the same
+  session. Open a `migration` issue (label `from:<repo>`) only for a consumer that cannot take
+  the release yet, and list the API changes it must absorb.
