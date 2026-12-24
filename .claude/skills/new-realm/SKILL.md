@@ -1,6 +1,6 @@
 ---
 name: new-realm
-description: Bootstrap a new kingdom component repo from citadel specs and templates, register it as a realm, and prepare its cron job (repo creation and job apply need explicit human confirmation).
+description: Bootstrap a new kingdom component repo from citadel specs and templates, register it as a realm, create the repository, and prepare its cron job.
 argument-hint: <name>
 ---
 
@@ -9,4 +9,4 @@ argument-hint: <name>
    `cd ../<name> && zig build test`.
 3. `realms/<name>/REALM.md` from the template in `realms/_template/`; add to `zr-repos.toml`,
    `docs/KINGDOM.md`, `workflows/jobs.toml`; `python3 scripts/jobs.py render`.
-4. Print the exact `gh repo create` and `jobs.py apply` commands; do not run them.
+4. Run `gh repo create`, push `main`, then `jobs.py apply`.

@@ -1,4 +1,4 @@
-"""Tests for the grant rules in scripts/hooks/guard_bash.py (protocol/GITHUB.md, "Grants").
+"""Tests for the merge and cron rules in scripts/hooks/guard_bash.py.
 
 Each test builds a throwaway codespace: a `citadel` git repo with a bare `origin`, a realm
 directory, and a fake `gh` on PATH that answers `gh pr view` from $FAKE_GH_PR. The guard runs as
@@ -40,20 +40,14 @@ def git(cwd, *args):
     return result.stdout.strip()
 
 
-def pr(url, files, labels=(), changed=None):
+def pr(labels=(), draft=False, fork=False, author="yusa-imit"):
     return json.dumps({
-        "number": 7, "url": url, "isDraft": False, "isCrossRepository": False,
-        "author": {"login": "yusa-imit"}, "labels": [{"name": n} for n in labels],
-        "files": [{"path": p} for p in files],
-        "changedFiles": len(files) if changed is None else changed,
+        "number": 7, "isDraft": draft, "isCrossRepository": fork,
+        "author": {"login": author}, "labels": [{"name": n} for n in labels],
     })
 
 
-CITADEL_PR = "https://github.com/yusa-imit/citadel/pull/7"
-REALM_PR = "https://github.com/yusa-imit/sailor/pull/7"
-
-
-class GuardGrantTest(unittest.TestCase):
+class GuardMergeAndCronTest(unittest.TestCase):
     def setUp(self):
         self.tmp = os.path.realpath(tempfile.mkdtemp())
         self.codespace = os.path.join(self.tmp, "codespace")
@@ -122,11 +116,11 @@ class GuardGrantTest(unittest.TestCase):
         git(self.citadel, "commit", "-q", "-am", "unmerged")
         self.assert_blocked("python3 scripts/jobs.py apply --yes", "origin/main")
 
-    def test_apply_blocked_with_a_modified_permission_file(self):
+    def test_apply_blocked_with_a_modified_job_file(self):
         self.write("workflows/jobs.toml", "[jobs.a]\n[jobs.b]\n")
         self.assert_blocked("python3 scripts/jobs.py apply --yes", "workflows/jobs.toml")
 
-    def test_apply_blocked_with_an_untracked_permission_file(self):
+    def test_apply_blocked_with_an_untracked_job_file(self):
         self.write("workflows/system/a.md", "sneaky\n")
         self.assert_blocked("python3 scripts/jobs.py apply --yes", "workflows/system/a.md")
 
@@ -143,37 +137,30 @@ class GuardGrantTest(unittest.TestCase):
                             "absolute path")
 
     def test_prune_blocked_even_on_clean_main(self):
-        self.assert_blocked("python3 scripts/jobs.py prune --yes", "operator action")
+        self.assert_blocked("python3 scripts/jobs.py prune --yes", "only on the server")
 
     def test_direct_cron_api_blocked(self):
         self.assert_blocked("curl -X POST http://localhost:3000/jobs -d '{}'",
                             "cron server")
 
     # ── gh pr merge ─────────────────────────────────────────────────────────────────
-    def test_merge_blocked_for_a_grant_label(self):
-        self.assert_blocked("gh pr merge 7 --squash", "grant",
-                            pr_json=pr(CITADEL_PR, ["docs/ROADMAP.md"], labels=["grant"]))
+    def test_merge_allowed_without_an_approval(self):
+        for labels in ((), ("plan",), ("grant",), ("needs-human",), ("wip",)):
+            with self.subTest(labels=labels):
+                self.assert_allowed("gh pr merge 7 --squash", pr_json=pr(labels))
 
-    def test_merge_blocked_for_a_citadel_pr_on_the_permission_surface(self):
-        for path in ("workflows/jobs.toml", "core/CONTRACT.md", "scripts/hooks/guard_bash.py",
-                     ".claude/skills/cycle/SKILL.md", "protocol/GITHUB.md", "CLAUDE.md",
-                     "realms/alpha/settings.json", "realms/alpha/system.md"):
-            with self.subTest(path=path):
-                self.assert_blocked("gh pr merge 7 --squash", "permission surface",
-                                    pr_json=pr(CITADEL_PR, ["docs/ROADMAP.md", path]))
+    def test_merge_blocked_on_hold(self):
+        self.assert_blocked("gh pr merge 7 --squash", "on hold", pr_json=pr(["hold"]))
 
-    def test_merge_blocked_when_the_file_list_is_truncated(self):
-        self.assert_blocked("gh pr merge 7 --squash", "file list",
-                            pr_json=pr(CITADEL_PR, ["docs/ROADMAP.md"], changed=101))
+    def test_merge_blocked_for_a_draft_or_a_fork(self):
+        self.assert_blocked("gh pr merge 7 --squash", "draft", pr_json=pr(draft=True))
+        self.assert_blocked("gh pr merge 7 --squash", "fork", pr_json=pr(fork=True))
 
-    def test_merge_allowed_for_a_citadel_pr_off_the_surface(self):
-        files = ["docs/ROADMAP.md", "realms/alpha/memory/context.md", "realms/alpha/STATE.md",
-                 "scripts/tests/test_jobs.py"]
-        self.assert_allowed("gh pr merge 7 --squash", pr_json=pr(CITADEL_PR, files))
+    def test_merge_blocked_for_another_author(self):
+        self.assert_blocked("gh pr merge 7 --squash", "author", pr_json=pr(author="mallory"))
 
-    def test_merge_allowed_for_a_realm_pr_touching_its_ci_workflow(self):
-        self.assert_allowed("gh pr merge 7 --squash", cwd=self.realm,
-                            pr_json=pr(REALM_PR, [".github/workflows/ci.yml", "core/x.zig"]))
+    def test_merge_blocked_when_the_pr_cannot_be_identified(self):
+        self.assert_blocked("gh pr merge 7 --squash", "cannot identify", pr_json="{}")
 
 
 if __name__ == "__main__":

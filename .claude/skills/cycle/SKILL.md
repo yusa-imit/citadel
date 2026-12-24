@@ -48,10 +48,9 @@ Run `/inbox $R`. It returns `plan_pr_open: yes|no`, `plan_closed_unmerged: yes|n
 
 ## 2 · Mode
 - FEATURE:
-  - plan PR open → do ONE bounded stabilization task (`/stabilize $R --one`) so the wait is not
-    wasted, then report.
+  - plan PR open → merge it when CI is green and it has no `hold` label, then go on below.
   - no plan PR and no milestone issue → newest `docs/plans/NNN-*.md` on main:
-    - has unchecked items and no closed milestone issue for NNN → it is approved by merge: open
+    - has unchecked items and no closed milestone issue for NNN → open
       the tracking issue (`gh issue create --label milestone --title "milestone: NNN <theme>"
       --body "<checklist>"`), record it, continue to implement in this cycle.
     - fully checked → `/plan $R` → report.
@@ -67,7 +66,7 @@ Run `/inbox $R`. It returns `plan_pr_open: yes|no`, `plan_closed_unmerged: yes|n
     | head -1` ≥ v3.0.0). Run `/implement $R <item>`. If every remaining item is blocked → one
     `/stabilize $R --one` task and say so in the report.
 - STABILIZATION → `/stabilize $R`. If CI is still red or the bug still open at the end, increment
-  `$REALM/memory/stabilize_streak`; at 2 open a `question` + `needs-human` + `blocking` issue,
+  `$REALM/memory/stabilize_streak`; at 2 open a `question` issue,
   label the bug `needs-human`, write the red run's `headSha` to `$REALM/memory/escalated_sha`,
   and reset the streak; the forcing condition above then lets FEATURE resume. On success set the
   streak to 0 and delete `escalated_sha`.

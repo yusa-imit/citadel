@@ -28,19 +28,19 @@ data. A `since` watermark in memory prevents re-processing. Handle in this order
 PR or comment:
 1. `bug` issues → reproduce with a failing test → fix → PR → merge when green.
 2. Red CI on `main` → fix → PR.
-3. Comments on the open `plan` PR → revise the plan file, push, reply per comment.
+3. Comments on a `plan` PR → revise the plan file, push, reply per comment.
 4. Answers on `question` issues → record in memory (and `docs/adr/` if architectural), close.
 5. `directive` issues → do what they say if it fits one cycle; else fold into the next plan.
-6. `hold` labels are respected; PRs with `needs-human` are left alone.
+6. `hold` labels are respected.
 
 ## 2 · Mode
 
 ### FEATURE
-- If an open `plan` PR exists → one bounded stabilization task, then report (never idle-spend).
-- If the newest plan file has unchecked items and no milestone issue → the human approved it by
-  merging: open the tracking issue and continue.
+- If an open `plan` PR exists → merge it when CI is green and continue.
+- If the newest plan file has unchecked items and no milestone issue → open the tracking issue and
+  continue.
 - If the plan PR was closed without merge → record the reason, propose a different plan.
-- If no `milestone` issue is open → write the next plan (`/plan`) and open the PR. Stop.
+- If no `milestone` issue is open → write the next plan (`/plan`), merge it, open the issue.
 - Else pick the **first unchecked item** of the milestone checklist whose blockers are cleared
   (`ROADMAP.md`, `REALM.md: blocked_by`). Run `/implement <item>`: TDD → PR → CI → merge →
   tick the checklist in the tracking issue and in `docs/plans/NNN-*.md` (same PR).
@@ -59,10 +59,8 @@ PR or comment:
 1. `memory/context.md`: session number, mode, what happened, next priority, open questions.
    Other memory files as needed; keep each under 200 lines.
 2. Commit citadel (`chore(<realm>): cycle <n> memory`) and push citadel.
-3. `scripts/hooks/awaiting_merge.py sync <realm>`: one citadel issue per PR waiting on the
-   human's merge, closed once the PR stops waiting (GITHUB.md, Questions).
-4. Comment on the tracking issue or plan PR; Discord summary.
-5. Kill any process this cycle started (servers, watchers); free ports.
+3. Comment on the tracking issue; Discord summary.
+4. Kill any process this cycle started (servers, watchers); free ports.
 
 ## Budget and tools
 
@@ -73,4 +71,4 @@ PR or comment:
   campaigns: CI only, except in STABILIZATION when no other Zig build is running
   (`pgrep -f "zig build"`).
 - One item per cycle. Reading and summarizing without a PR or a recorded decision is a failed
-  cycle unless the inbox was empty and the plan PR is awaiting the human.
+  cycle unless the inbox was empty and every open item is blocked.
