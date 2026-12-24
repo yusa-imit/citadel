@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Layer | Tooling |
-| Path | `/Users/fn/codespace/zr` |
+| Path | `/Users/fn/codespace/citadel/repos/zr` |
 | GitHub | `yusa-imit/zr` |
 | Version | 1.114.0 (`build.zig.zon`) · latest tag v1.114.0 |
 | Zig | 0.15.2 — migrating to 0.16.0 under plan `001` |

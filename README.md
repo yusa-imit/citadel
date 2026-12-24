@@ -1,7 +1,7 @@
 # citadel 🏰
 
-> The control room of the Zig kingdom. Nine sibling repos hold code; citadel holds the brain,
-> the protocol, the realm state, and the cron job definitions that drive autonomous development.
+> The workspace of the Zig kingdom. Nine Zig repos live here as git submodules under `repos/`, with
+> the tooling and rules to develop them together. Each repo still builds and ships on its own.
 
 ```
 SERVICES     silica · zoltraak
@@ -12,7 +12,20 @@ FOUNDATION   sigil · sirocco · strata · synod
 
 Map and graph: [docs/KINGDOM.md](docs/KINGDOM.md) · cross-repo order: [docs/ROADMAP.md](docs/ROADMAP.md)
 
-## How it works
+## Start
+
+```bash
+git clone https://github.com/yusa-imit/citadel && cd citadel
+python3 scripts/ws.py setup             # check out the nine repos on main
+python3 scripts/ws.py status            # one row per repo
+python3 scripts/ws.py test --affected   # test what changed, and what depends on it
+python3 scripts/ws.py pins              # which repo pins which library version
+```
+
+A citadel commit records one commit of every repo: a set of versions that work together.
+
+## Unattended cycles (paused since 2026-12-24)
+
 
 - `core/KINGDOM.md` is symlinked to `/Users/fn/codespace/CLAUDE.md`, so every Claude Code session
   in any kingdom repo loads it. `core/CONTRACT.md` and `core/rules/` are rendered into each realm's
@@ -28,7 +41,7 @@ Map and graph: [docs/KINGDOM.md](docs/KINGDOM.md) · cross-repo order: [docs/ROA
 - Engineering law: Tiger Style adapted for libraries (`core/rules/tiger-style.md`); Zig 0.16
   kingdom-wide (`core/rules/zig-0.16.md`).
 
-## Daily use
+### Commands
 
 ```bash
 scripts/kingdom shell silica            # interactive session in silica with the brain attached

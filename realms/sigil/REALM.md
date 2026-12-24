@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Layer | foundation |
-| Path | `/Users/fn/codespace/sigil` |
+| Path | `/Users/fn/codespace/citadel/repos/sigil` |
 | GitHub | `yusa-imit/sigil` |
 | Version | 0.3.0 (`build.zig.zon`) · latest tag v0.3.0 (2026-10-14, cycle 52, PR #53; first tag, |
 | | plan 004 closed 11/11) |

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Layer | foundation |
-| Path | `/Users/fn/codespace/sirocco` |
+| Path | `/Users/fn/codespace/citadel/repos/sirocco` |
 | GitHub | `yusa-imit/sirocco` |
 | Version | 0.5.0 (`build.zig.zon`) · latest tag `v0.5.0` (2026-10-27) |
 | Zig | 0.16.0 (`minimum_zig_version`) — plan `001` migration merged (#6, 2026-09-07) |

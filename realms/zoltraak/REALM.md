@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Layer | service |
-| Path | `/Users/fn/codespace/zoltraak` |
+| Path | `/Users/fn/codespace/citadel/repos/zoltraak` |
 | GitHub | `yusa-imit/zoltraak` |
 | Version | 0.2.0 (`build.zig.zon`) · latest tag v0.2.14 |
 | Zig | 0.15.2 — migrating to 0.16.0 under plan `001` |
