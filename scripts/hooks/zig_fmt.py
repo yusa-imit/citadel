@@ -15,8 +15,10 @@ zig = "zig"
 while root and root != "/":
     zon = os.path.join(root, "build.zig.zon")
     if os.path.exists(zon):
-        if re.search(r'minimum_zig_version\s*=\s*"0\.16', open(zon).read()):
-            zig = "/Users/fn/.zr/toolchains/zig/0.16.0/zig"
+        wanted = re.search(r'minimum_zig_version\s*=\s*"([0-9.]+)"', open(zon).read())
+        pinned = f"/Users/fn/.zr/toolchains/zig/{wanted.group(1)}/zig" if wanted else ""
+        if os.path.exists(pinned):
+            zig = pinned
         break
     root = os.path.dirname(root)
 r = subprocess.run([zig, "fmt", path], capture_output=True, text=True)

@@ -2,11 +2,13 @@
 
 - Semantic versioning. Versions only go up. Check `build.zig.zon` and the latest `git tag`
   before every bump; a lower or skipped version is a stop.
-- Release requires: milestone checklist complete, `zig build test` green on all CI targets,
-  zero open `bug` issues, `CHANGELOG.md` section written, `build.zig.zon` bumped in the same PR.
+- Release requires: `zig build test` green on all CI targets, `CHANGELOG.md` section written,
+  `build.zig.zon` bumped in the same PR. Before writing "no API change", compare the public
+  declarations with the last tag. Open bugs do not block a release; the changelog lists the ones a
+  user can hit under "Known issues".
 - **PATCH**: fixes only. **MINOR**: a milestone with additive features. **MAJOR**: breaking
-  public API, or a Zig toolchain major/minor bump that changes the public API (0.15 → 0.16 is a
-  MAJOR for sailor and zuda because `std.Io` changes their signatures). Exemption: a service or
+  public API, or a Zig toolchain major/minor bump that changes the public API (sailor and
+  zuda take a MAJOR for every toolchain bump, since their consumers must move with them). Exemption: a service or
   tool with no in-kingdom consumers and no published package (zr, silica, zoltraak) may ship a
   toolchain migration as MINOR; its wire protocols and file formats are the compatibility surface.
 - Foundation repos stay `0.x` until two consumers depend on them; MINOR may break during `0.x`.

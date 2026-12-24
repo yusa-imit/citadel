@@ -4,7 +4,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 for n in sigil sirocco strata synod; do
-  repo="$here/../$n"
+  repo="$here/repos/$n"
   if ! git -C "$repo" diff --quiet || [ "$(git -C "$repo" symbolic-ref --short HEAD)" != main ]; then
     echo "$n: skipped (dirty tree or not on main)"; continue
   fi

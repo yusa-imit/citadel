@@ -5,8 +5,8 @@
 | Layer | Library |
 | Path | `/Users/fn/codespace/citadel/repos/zuda` |
 | GitHub | `yusa-imit/zuda` |
-| Version | 2.3.0 (`build.zig.zon`) · latest tag v2.3.0 (92 commits ahead, unreleased) |
-| Zig | 0.15.2 (migrating to 0.16.0 under plan `001`) |
+| Version | 3.0.0 (`build.zig.zon`) · latest tag v3.0.0 |
+| Zig | 0.17.1 (`minimum_zig_version`; CI reads it from there) since 2026-12-24, PR #91 |
 | Depends on | none (`build.zig.zon` `.dependencies` is empty — self-contained) |
 | Consumers | zr, silica, zoltraak (sailor: reference only, not a dependent) |
 | blocked_by | — |
@@ -16,7 +16,7 @@
 
 ## What it is
 
-zuda is a very large Zig 0.15.2 library of data structures, algorithms, and a NumPy/SciPy-style
+zuda is a very large Zig library of data structures, algorithms, and a NumPy/SciPy-style
 scientific-computing stack: ~60 containers, 24 algorithm families (sorting, graph, DP, string,
 geometry, ML, compression, ...), an `NDArray` with BLAS L1-3 + SIMD auto-dispatch and
 LU/QR/SVD/Cholesky/Eigen, 209 probability distributions, FFT/signal processing, numeric
@@ -24,7 +24,7 @@ integration/ODE/interpolation, and optimization (BFGS/L-BFGS/Nelder-Mead/QP/LP/a
 mostly by an autonomous session loop that adds roughly one new distribution per FEATURE cycle.
 Actual scale (445 files, 461,635 LOC in `src/`) is far larger than the stale README/CHANGELOG
 claim (8 distributions, 4600 tests — real numbers are 209 and ~22.3k `test "` blocks); `zig
-build` and `zig build test` both pass locally under Zig 0.15.2 today. Full survey: `STATE.md`.
+build` and `zig build test` both pass locally. Full survey: `STATE.md`.
 
 ## Build and test
 
@@ -110,10 +110,6 @@ TDD cycle (branch the criterion on `forest_type`) before other work touches that
 - 69 `catch unreachable` (48 `distributions.zig`, 12 `correlation.zig`, 3 `decision_tree.zig`,
   6 misc), 31 `std.debug.assert` (~20 knowingly deferred), 17 `std.debug.print` (14 are library
   violations), 111 `while (true)` (mostly bounded, 2 unfixed `p < 1e-300` f32-underflow sites).
-- Zig 0.16 migration: `build.zig` fails first (`Compile.linkLibC`), then 44 concrete source
-  errors across 5 classes (`std.time`, `ArrayList` literal shape, `std.fs.cwd()`,
-  `AutoArrayHashMap`, `std.io`); true count is higher once every module compiles. No blocking
-  kingdom dependencies. Effort estimate: medium, 2-5 sessions.
 - Version/doc drift: `build.zig.zon` 2.3.0, `zr.toml` 0.0.0, `main.zig` banner "2.0.4",
   CHANGELOG stops at 2.0.0, README claims 8 distributions/4600 tests (actual 209/~22k); 92
   unreleased commits with a release protocol that structurally never fires for catalog growth.

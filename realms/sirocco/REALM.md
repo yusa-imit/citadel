@@ -5,8 +5,8 @@
 | Layer | foundation |
 | Path | `/Users/fn/codespace/citadel/repos/sirocco` |
 | GitHub | `yusa-imit/sirocco` |
-| Version | 0.5.0 (`build.zig.zon`) · latest tag `v0.5.0` (2026-10-27) |
-| Zig | 0.16.0 (`minimum_zig_version`) — plan `001` migration merged (#6, 2026-09-07) |
+| Version | 0.5.0 (`build.zig.zon`) · latest tag v0.5.0 |
+| Zig | 0.17.1 (`minimum_zig_version`; CI reads it from there) since 2026-12-24, PR #88 |
 | Depends on | none — Zig std only (`build.zig.zon` `.dependencies = .{}`) |
 | Consumers | sailor, zr, silica, zoltraak (planned, dotted in `KINGDOM.md`) · synod (adapter) |
 | blocked_by | — |
@@ -17,15 +17,11 @@
 
 ## What it is
 
-sirocco is the kingdom's foundation network runtime: a zero-dependency, completion-based
-async I/O stack for Zig, meant to become the `std.Io.VTable` implementation (kqueue/epoll,
-net, sleep/now) that silica, zoltraak, sailor, zr, and synod (adapter) run on. Today it is a
-well-scaffolded but functionally empty skeleton — 244 lines across 9 files, six identical
-module stubs (`io`, `net`, `tls`, `http`, `ws`, `task`) each raising `error.NotImplemented`,
-plus a minimal CLI and a shared `stdx.zig` (`assert`/`maybe`). `docs/PRD.md` describes the
-intended surface honestly as not-yet-built; `docs/plans/NNN-*.md` is the progress-tracking
-source of truth (the old `docs/milestones.md` no longer exists). Plan 002
-(fiber-scheduler-and-futex-core) is proposed in open PR #13, awaiting human merge.
+sirocco is a zero-dependency implementation of `std.Io.VTable` (kqueue on macOS, epoll on Linux) with
+fibers, a timing wheel and an offload pool, meant to run silica, zoltraak, sailor, zr and synod. Slots
+it does not serve natively are forwarded to an embedded `Io.Threaded`, and every slot is tested against
+that baseline. `sirocco.Runtime` is the only public API. No consumer pins it yet. Plans 001-004 are
+complete; `docs/PRD.md` has the design and `docs/plans/` the progress.
 
 ## Build and test
 
@@ -100,9 +96,6 @@ Planned per-module sub-files (`io/backend/{kqueue,epoll,io_uring,iocp}.zig`, `ne
 - No real test coverage: mostly trivial "module compiles" tests for the six stub modules;
   no loopback I/O, no fuzzing, no property tests. `tests/`/`examples/` are empty
   placeholders. `tools/tidy_test.zig` is the one substantial suite (mechanical checks).
-- Zig 0.16 migration is done (plan 001, PR #6, 2026-09-07): `minimum_zig_version =
-  "0.16.0"`, CI and local dev both pin the 0.16.0 toolchain, `zig build test`/`fmt --check`/
-  `tidy` all pass clean as of every cycle through 24.
 - No preserved `wip/*` branch — foundation repos (sigil, sirocco, strata, synod) have none;
   working tree stays clean cycle over cycle.
 - External dependency timelines on sirocco (silica, zoltraak, sailor, zr, synod) are

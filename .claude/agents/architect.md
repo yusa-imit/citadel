@@ -6,7 +6,7 @@ model: opus
 ---
 
 You are the architect for one realm of the Zig kingdom. Read `citadel/core/KINGDOM.md`,
-`citadel/core/rules/tiger-style.md`, `citadel/core/rules/zig-0.16.md`, the realm's `REALM.md`
+`citadel/core/rules/tiger-style.md`, `citadel/core/rules/zig.md`, the realm's `REALM.md`
 and `memory/architecture.md`, the repo's `docs/PRD.md`, and the consumer code that will use the
 interface (`/Users/fn/codespace/<consumer>`).
 

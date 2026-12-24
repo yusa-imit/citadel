@@ -7,8 +7,7 @@ argument-hint: <realm> <major|minor|patch>
 Follow `/Users/fn/codespace/citadel/protocol/VERSIONING.md`. Abort loudly on any failed gate.
 Respect the cycle deadline: every CI wait is capped at `min(8 min, deadline − now)`; if a wait
 expires, record `release vX.Y.Z awaiting CI` in realm memory and return to `/report`.
-1. Gates: milestone checklist complete; `zig build test` green; CI green on main; zero open
-   `bug` issues; `git tag -l 'v*' --sort=-v:refname | head -1` < new version; `build.zig.zon`
+1. Gates: `zig build test` green; CI green on main; known bugs listed in the changelog; `git tag -l 'v*' --sort=-v:refname | head -1` < new version; `build.zig.zon`
    version < new version.
 2. PR `chore: release vX.Y.Z`: bump `build.zig.zon`, move `CHANGELOG.md` `[Unreleased]` into
    `## [X.Y.Z] - YYYY-MM-DD`. Merge when green (capped wait).

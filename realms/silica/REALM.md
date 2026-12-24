@@ -6,10 +6,10 @@
 | Path | `/Users/fn/codespace/citadel/repos/silica` |
 | GitHub | `yusa-imit/silica` |
 | Version | 1.0.1 (`build.zig.zon`) · latest tag v1.0.1 |
-| Zig | 0.15.2 — migrating to 0.16.0 under plan `001` |
-| Depends on | sailor v2.99.0, zuda v2.3.0 |
+| Zig | 0.17.1 (`minimum_zig_version`; CI reads it from there) since 2026-12-24, PR #192 |
+| Depends on | sailor v4.0.0, zuda v3.0.0 (tags) |
 | Consumers | none — service layer; nothing in the kingdom depends on silica |
-| blocked_by | zuda v3.0.0, sailor v3.0.0 (0.16-compatible releases) |
+| blocked_by | — |
 | CI | Linux tests + 6 cross-compile targets (`.github/workflows/ci.yml`) |
 
 ## What it is

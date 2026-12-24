@@ -11,7 +11,7 @@ no recursion; allocation only at init in hot paths; explicit sizes and division;
 error switches, no `catch unreachable` without proof, no `@panic`/`std.debug.print` in library
 code; options explicit; function ≤ 70 lines, line ≤ 100; `//!` header; `defer` grouping;
 names (units last, `gpa`/`arena`); tests present for every new error variant and negative
-case; Zig 0.16 APIs only; no new dependency; docs (`///`, CHANGELOG) updated.
+case; Zig 0.17.1 APIs only; no new dependency; docs (`///`, CHANGELOG) updated.
 
 Output: `## Review` with counts, then CRITICAL / WARNING / SUGGESTION lists of
 `file:line — finding — fix`. CRITICAL blocks the merge.

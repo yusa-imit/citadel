@@ -5,8 +5,8 @@
 | Layer | library |
 | Path | `/Users/fn/codespace/citadel/repos/sailor` |
 | GitHub | `yusa-imit/sailor` |
-| Version | 3.1.0 (`build.zig.zon`) · latest tag v3.1.0 (matches; released 2026-10-18) |
-| Zig | 0.16.0 (migrated 2026-09-29, PR #40; global `zig` may still be 0.15.2, use the 0.16 toolchain) |
+| Version | 4.0.0 (`build.zig.zon`) · latest tag v4.0.0 |
+| Zig | 0.17.1 (`minimum_zig_version`; CI reads it from there) since 2026-12-24, PR #87 |
 | Depends on | none (zero-dependency library; `build.zig.zon` has no `.dependencies`) |
 | Consumers | zr, silica, zoltraak |
 | blocked_by | — |
@@ -16,7 +16,7 @@
 
 ## What it is
 
-Zero-dependency Zig 0.16.x TUI framework and CLI toolkit: a CLI layer (`term`, `color`, `arg`
+Zero-dependency Zig TUI framework and CLI toolkit: a CLI layer (`term`, `color`, `arg`
 with subcommands and did-you-mean, `repl` with history/completion, `progress`, `fmt` table/
 JSON/CSV/Plain formatters) plus an immediate-mode, ratatui-style TUI core (buffer, constraint
 layout solver, flexbox/grid, theming, sixel/kitty/iterm2 image protocols, async event loop,
@@ -70,7 +70,7 @@ post-restructure cycle rather than losing it silently.
 - **API patterns**: immediate-mode rendering, no persistent widget tree, double-buffered diff
   per frame (ratatui-inspired). Widgets are plain structs with
   `render(self, buf: *Buffer, area: Rect)` — no vtables, comptime type checking instead. All
-  output goes through a caller-supplied `std.io.Writer` (0.16: `std.Io.Writer`) — never stdout/
+  output goes through a caller-supplied `std.Io.Writer` — never stdout/
   stderr. Builder methods (`withX`) take `self` by value, mutate a copy, return it, enabling
   chaining (`Menu.init(items).withSelected(1).withBlock(block)`).
 
@@ -114,6 +114,4 @@ functions over 70 lines.
 Top risks: two 1.2MB test binaries and several zero-byte binaries/logs tracked in git (root
 hygiene PR will `git rm --cached` them); `README.md`/`docs/PRD.md` badly stale versus the real
 v2.99.0/140-widget/~14k-test state; a green `zig build test` has repeatedly not proven every
-widget's tests actually compiled (orphaned-from-analysis-graph bugs found 3 times in memory);
-Zig 0.16 migration is a MAJOR bump (v3.0.0) at 368 probe errors, dominated by the `std.io` →
-`std.Io` rewrite (155 errors) and the `ArrayList` unmanaged-literal fixup (115 errors).
+widget's tests actually compiled (orphaned-from-analysis-graph bugs found 3 times in memory).

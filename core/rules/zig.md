@@ -2,177 +2,123 @@
 paths: ["**/*.zig", "**/build.zig", "**/build.zig.zon", "**/.github/workflows/*.yml"]
 ---
 
-# Zig 0.16 migration rules
+# Zig 0.17.1 rules
 
-**Status.** Kingdom target: Zig **0.16.0**. Toolchain: `/Users/fn/.zr/toolchains/zig/0.16.0/zig`.
-Global `zig` on dev boxes stays **0.15.2** until a realm has actually migrated and gone green —
-do not bump a repo's toolchain pin speculatively. Never write new 0.15-only code in any repo
-after this file lands: new code should already assume the 0.16 shapes below even before that
-repo's own migration lands, so the migration diff stays a rename, not a rewrite.
+All nine repos are on Zig **0.17.1** (since 2026-12-24): `minimum_zig_version = "0.17.1"`, toolchain
+`/Users/fn/.zr/toolchains/zig/0.17.1/zig`, or `ws.py zig <repo> <args>`. Plain `zig` on PATH is
+0.15.2 and fails. What you remember of Zig is probably older than this. Check signatures in
+`~/.zr/toolchains/zig/0.17.1/lib/std` instead of guessing.
 
-## The std.Io model, in 12 lines
+## std.Io
 
-`std.Io` is a runtime vtable value (`Io = struct { userdata: ?*anyopaque, vtable: *const VTable }`),
-not a compile-time trait — anything that can block, race, or need canceling takes an `io: Io`
-argument. `std.net`, most of `std.fs`, most of `std.time`, and every `std.Thread` sync primitive
-are deleted from those namespaces and reborn as `Io.net`, `Io.Dir`/`Io.File`, `Io.Clock` /
-`Io.Timestamp` / `Io.Duration`, and `Io.Mutex` / `Io.Condition` / `Io.Event` / `Io.Group` /
-`Io.Queue` respectively — all dispatched through the same vtable. `io.async(fn, args)` returns a
-`Future` and only promises completion (may run inline); `io.concurrent(fn, args)` demands real
-concurrency or `error.ConcurrencyUnavailable`. `Io.Group` is the spawn-N-await-all idiom;
-`Io.failing` is a fully-stubbed reference `Io` (great as a test double or vtable skeleton).
-Cancelation is a first-class, refusable protocol: `error.Canceled` (one `l`) rides in almost
-every I/O error set now. Ship code takes `Io.Threaded` (feature-complete, thread-pool-backed) —
-`Io.Evented` (io_uring/kqueue/GCD) is experimental and has no networking yet. `main` becomes
-`pub fn main(init: std.process.Init) !void`, handing you `init.{gpa, arena, io, environ_map,
-preopens, minimal}` pre-built; tests get their `Io` from `std.testing.io`.
+`std.Io` is a runtime vtable value. Whatever can block, race or be canceled takes an `io: Io`:
+`Io.Dir`/`Io.File`, `Io.net`, `Io.Clock`/`Io.Timestamp`,
+`Io.Mutex`/`Condition`/`Event`/`Group`/`Queue`. `std.net`, `std.time` clocks, most of `std.fs` and
+the `std.Thread` locks are gone.
 
-## THE KINGDOM CONVENTION for `io: Io`
+**The kingdom convention**
+- `io: Io` is the first parameter after the receiver on every function that touches files, network,
+  clock, sleep, locks or processes.
+- A long-lived owner (server, storage, database) may cache `io` once in `init`. An object that can
+  outlive its creator (a global registry) takes it per call.
+- `main(init: std.process.Init)` passes `init.io` down. Libraries never construct an `Io`, and never
+  use `Io.Threaded.global_single_threaded`. A C FFI shim may build one, because its callers cannot.
+- Tests use `std.testing.io`. Outside tests it does not compile.
 
-- `io: Io` is the **first parameter after the receiver** on every public function that touches
-  filesystem, network, time, sleep, sync, or process APIs — `fn readAll(self: *T, io: Io, ...)`.
-- Leaf/free functions take `io` **per call**; do not stash it just to save a parameter.
-- A long-lived owning struct (a connection pool, an `http.Client`-shaped service object) MAY
-  cache an `io: Io` field set once at construction — mirror `std.http.Client`'s own pattern.
-- Tests use `std.testing.io`, never anything else, and never a helper shared between test and
-  non-test code (`std.testing.io` is a `@compileError` outside `builtin.is_test`).
-- **Never** use `std.Io.Threaded.global_single_threaded` (if referenced anywhere) or hand-roll
-  a package-level "default runtime" in library code — it is a debugging escape hatch only.
-- Binaries obtain their `Io` from `init.io` in `main(init: std.process.Init)`. **Libraries never
-  construct an `Io`** (no `Io.Threaded.init(...)` inside library code) — the binary chooses the
-  implementation at `main` and injects it down; this is the whole point of the interface.
+**Choices that compile and are still wrong**
+- **Clock**: `.real` for every value that is stored, sent, shown or compared with an absolute time.
+  `.awake` only for durations and timeouts.
+- **Locks**: `lock(io)` can return `error.Canceled`. Use `lockUncancelable` where failure is not an
+  option (deinit, an invariant held halfway).
+- **Cancelation**: `error.Canceled` (one `l`) is propagated, never swallowed by `else =>` or `catch
+  {}`. A `catch` that deletes or resets state returns it first. `io.swapCancelProtection(.blocked)`
+  keeps multi-step I/O whole.
+- **Concurrency**: `io.async` may run inline. Work that must progress on its own (accept loop,
+  heartbeat, background saver) needs `io.concurrent` or `std.Thread.spawn`.
+- **Flush**: `writer(io, &buf)` is buffered. Flush on every path: before exit, close and sync, and
+  before the peer is expected to answer.
+- **Offsets**: `File.writer` is positional, so with `>>` it overwrites the file. Use
+  `writerStreaming` for stdout and stderr. `Io.File` cannot seek: append with `writePositionalAll`
+  at `file.length(io)`.
 
-## Mapping: 0.15 → 0.16
+## 0.15 names → now
 
-Each entry: before → after, then a one-line note. Grep the exact spelling in
-`/Users/fn/.zr/toolchains/zig/0.16.0/lib/std` before relying on it verbatim.
+- `argsAlloc` → `init.minimal.args.toSlice(arena)`. `GeneralPurposeAllocator` →
+  `heap.DebugAllocator`.
+- `fs.cwd().openFile(p, .{})` → `Io.Dir.cwd().openFile(io, p, .{})`. `getEndPos` → `length`,
+  `makePath` → `createDirPath`, `pread` → `readPositional`, `realpath` → `realPathFile`.
+- `ArrayList(T){}` → `.empty`. `list.writer()` → `list.print(gpa, ...)` or `Io.Writer.Allocating`.
+- `mem.indexOf*` → `find*`, `lastIndexOf` → `findLast`. The old names still compile.
+- `std.meta.Int` → `@Int`; `meta.fields` → `@typeInfo(T).@"struct".field_names`; `meta.intToEnum` →
+  `enums.fromInt` (an optional); `meta.TagPayload` → `@FieldType(U, "tag")`; `dupeZ` →
+  `dupeSentinel`.
+- `@enumFromInt`/`@intFromEnum` → `@fromBackingInt`/`@backingInt`. `zig fmt` adds an `@intCast`;
+  drop it where the operand already has the backing type, or the line passes 100 columns.
+- `std.crypto.random` → a `seed: u64` or `std.Random` parameter. `std.hash.crc.Crc32Iscsi` →
+  `@"CRC-32/ISCSI"`.
+- `std.posix` lost the environment, `kqueue`, `inotify`, `close` and `shutdown`: use `std.Io`,
+  `std.c` or `std.os.linux`. `std.DynLib` has no Windows version.
 
-- **main/args**: `main() !void` + `argsAlloc(gpa)` → `main(init: process.Init) !void` +
-  `init.minimal.args.toSlice(arena)`. `init` also carries `.gpa`, `.arena`, `.io`.
-- **Allocators**: `heap.GeneralPurposeAllocator(.{})` → `heap.DebugAllocator(.{})`; a shared
-  allocator is `heap.smp_allocator`. `ThreadSafeAllocator` has no replacement — delete the
-  wrapper; `ArenaAllocator` is natively lock-free and threadsafe now.
-- **fs open/read**: `fs.cwd().openFile(p, .{})` → `Io.Dir.cwd().openFile(io, p, .{})`;
-  `file.read(&buf)`/`.write(&buf)` → `file.readStreaming(io, &.{&buf})` /
-  `.writeStreaming(io, hdr, &.{buf}, n)` — both are **vectored** (`[]const []u8`).
-- **fs misc renames**: `getEndPos`/`setEndPos` → `length`/`setLength`; `makeDir`/`makePath` →
-  `createDir`/`createDirPath`; `pread`/`pwrite` → `readPositional`/`writePositional`.
-- **time**: `time.Instant.now()`, `.sleep(ns)`, `Timer` → `Io.Clock.awake.now(io)`,
-  `io.sleep(.fromMilliseconds(n), .awake)`, `start.untilNow(io)`. `time.zig` keeps only unit
-  constants (`ns_per_s`, ...) and `time.epoch` — no clock left there.
-- **Thread sync**: `Thread.Mutex/Condition/Semaphore/RwLock/ResetEvent/WaitGroup/Pool` →
-  `Io.Mutex/Io.Condition/Io.Semaphore/Io.RwLock/Io.Event/Io.Group`. `std.once` is removed with
-  **no replacement** — restructure away from global lazy init, or hand-roll on `std.atomic`.
-- **net**: `std.net` does not exist — hard error, not a deprecation. `net.Address.parseIp` →
-  `Io.net.IpAddress.parse`; `addr.listen(.{})`/`server.accept()` → `addr.listen(io, .{})` /
-  `server.accept(io)`; `Stream.Reader`/`Writer` expose `.interface: *Io.Reader`/`*Io.Writer`.
-- **stdout/stderr**: `io.getStdOut().writer()` → `File.stdout().writer(io, &buf)` giving
-  `w = &fw.interface`; call `w.print(...)` then **`try w.flush()`** (buffered — easy to forget).
-- **ArrayList**: `var l: T = .{};` (bare literal) is now a missing-field error → `var l: T =
-  .empty;` or `.initCapacity(gpa, n)`. `.writer()` is removed — build a `*Io.Writer` adapter
-  over the list's buffer instead, or append directly.
-- **mem search**: `indexOf`/`lastIndexOf`/`indexOfPos`/`indexOfAny` → `find`/`findLast`/
-  `findPos`/`findAny`. **Not** a safe blind regex: `indexOfPosLinear`→`findPosLinear`,
-  `lastIndexOf`→`findLast` (not `findLastIndex`) — use the mapping list, not `s/indexOf/find/`.
-- **format**: custom `pub fn format(...)` now takes `w: *std.Io.Writer`; `fmt.format` and
-  `fmt.Formatter` are gone (`Formatter` → `fmt.Alt`); use `Writer.print` to render.
-- **@Type**: removed outright → `@Int`/`@Tuple`/`@Pointer`/`@Fn`/`@Struct`/`@Union`/`@Enum`.
-  (`@floor`/`@ceil`/`@round`/`@trunc` may now return integers; `@intFromFloat` still exists —
-  verify rounding before switching.)
-- **Cancelation**: any exhaustive `switch (err) { ... }` over an I/O error set now needs an
-  `error.Canceled => ...` prong — propagate it, don't swallow with `else => unreachable`.
-- **posix**: most mid-level `std.posix.*` convenience wrappers (env access, `isatty`, ...) are
-  gone — use the `std.Io`-level equivalent, or drop to `posix.system` directly.
-- **http.Client**: now requires an `io: Io` field alongside `.allocator` at construction.
-- **crypto.tls.Client**: `init(stream, options)` → `init(reader: *Io.Reader, writer: *Io.Writer,
-  options)` — decoupled from any socket type, so it's unit-testable over `Io.Reader.fixed`.
-- **build.zig linking**: `exe.linkLibC()`/`exe.linkSystemLibrary("x")` no longer exist on
-  `Step.Compile` → set `exe.root_module.link_libc = true` /
-  `exe.root_module.linkSystemLibrary("x", .{})` (confirmed: these live on `Module` now).
-- **fuzzing**: `testing.fuzz(ctx, testOne, .{})` over raw `[]const u8` → `testOne(ctx, smith:
-  *testing.Smith) !void` using `smith.value(T)`/`.bytes()`/`.eos()` — a rewrite, not a rename.
-- **testing.tmpDir**: options type changed from `fs.Dir.OpenDirOptions` to `Io.Dir.OpenOptions`.
-- **test timeouts**: new `Step.Run.unit_test_timeout_ns` — a hung test now reports as a timeout
-  against that test index instead of wedging the whole build; fuzz tests are exempt by default.
+## 0.17 changes
 
-## Per-repo error classes (probes: `zig test`/`zig build` against 0.16.0)
+- **Removed**: `a ** n`, `@cImport` (write the `extern` declarations), `errdefer |err|`, `void{}`,
+  `b.args` (`run.addPassthruArgs()`), `b.pathFromRoot` (`run.addDirectoryArg2(b.path("."), .{
+  .make_absolute = true })`).
+- **Repeating**: `const pad: [n]u8 = @splat(' ')`; as a slice `&@as([n]u8, @splat('x'))`. For a
+  pattern `const a: [n][m]u8 = @splat(text[0..m].*)` and `@ptrCast(&a)`.
+- **Reflection** is struct-of-arrays: `field_names`, `field_types`, `field_attrs`, `param_types`,
+  `error_set.error_names`, `attrs.@"const"`, `mode == .exhaustive`.
+- **Optimize modes** are `.debug .safe .fast .small`. `-Doptimize=ReleaseSafe` still works; the old
+  names go after 0.18.
 
-| Repo | Errs | Top error classes | Blocked by |
-|---|---|---|---|
-| sigil | 1 | GPA rename only; rest of lib already clean | — |
-| strata | 1 | GPA + `argsAlloc`; lib (11 tests) clean | — |
-| synod | 1 | GPA (latent: `argsAlloc`, `fs.File`, `Timer`) | — |
-| sirocco | 2 | GPA + `argsAlloc` (latent: stdout writer, `Timer`) | — |
-| zuda | 44+1 | `time.*`(21) `ArrayList{}`(18) `fs.cwd`(14) | — |
-| sailor | 368 | `std.io`(155) `ArrayList{}`(115) `.writer()`(25) | — |
-| silica | 275 | `ArrayList{}`(106) `fs.cwd`(77) `time.*`(23) | sailor, zuda |
-| zr | 79 | `ArrayList{}`(31) `fs.cwd/File`(8) `Child.init`(3) | sailor, zuda |
-| zoltraak | 3+ | build.zig link fix; then `ArrayList{}`(63) `net`(8) | sailor, zuda |
+**Silent changes**
+1. `@bitCast` with an array or vector joins logical bits from element 0. For the memory meaning use
+   `@ptrCast` or an extern union.
+2. `@hasDecl(T, "x")` is false for a decl that is not `pub`, even in the same file. An optional hook
+   then stops being called.
+3. `mem.containsAtLeastScalar` swapped its last two parameters. `mem.eql` on floats: NaN is not
+   equal to itself.
+4. `hash.crc.@"CRC-32/ISCSI"` is another type on x86-64 with SSE4.2: its `crc` field holds the
+   finished value, not the raw register. Never assign that field. Resume with `h.crc ^= prev` after
+   `init()`. This would have made silica drop every existing WAL frame. An arm64 Mac does not show
+   it.
+5. Error names moved: `FileTooBig` → `StreamTooLong`, `NoSpaceLeft` → `WriteFailed`, socket
+   `Timeout` → `ConnectionTimedOut`, and end of file is `error.EndOfStream`. A switch on `anyerror`
+   hides this.
+6. exec and chdir errors come from `spawn`, not from `wait`.
 
-Counts undercount true breakage (compiler stops each unit at its first error). zoltraak's raw
-total also includes ~730 pre-existing broken tests unrelated to 0.16 — excluded above. silica,
-zr, and zoltraak get no real `zig build` signal until sailor and zuda fix their own `build.zig`
-(`linkLibC`/`linkSystemLibrary`) — use `zig test src/root.zig` to probe past that wall meanwhile.
+## Traps in std 0.17.1
 
-## Migration order
+- `SO_RCVTIMEO` on a socket that std reads panics in Debug (`EAGAIN` counts as a bug). Use
+  `io.operateTimeout`. A connect with a timeout is `@panic("TODO")`.
+- Reading or closing a closed descriptor also panics in Debug. Shut down, join the threads, then
+  close.
+- `listen(.{ .reuse_address = true })` also sets `SO_REUSEPORT`, so a second server on the port
+  starts.
+- `spawn` with `.inherit` fails if that standard stream is closed. Open `/dev/null` on it in `main`.
+- The environment is captured at start; a later `setenv` is invisible to children.
+- `realPathFileAlloc` returns `[:0]u8`; freed as `[]u8` it has the wrong length.
+- `zig fetch <url>` outside a package can leave a bad archive in `~/.cache/zig/p` ("hash mismatch
+  ... N-V-"). Delete that file, or use `ws.py bump`.
 
-**Inside a repo:** (1) fix `build.zig` first if it's on the blocked list above; nothing else is
-visible until it compiles. (2) mechanical renames: GPA→DebugAllocator, `argsAlloc`→
-`process.Init`, `mem.indexOf*`→`find*`, `ArrayList{}`→`.empty`. (3) Io-threading rewrites:
-`fs`→`Io.Dir/File`, `net`→`Io.net`, `time`→`Io.Clock`, `Thread.*` sync→`Io.*`. (4) add
-`error.Canceled` prongs everywhere this surfaces. (5) tests: `std.testing.io`, `tmpDir`
-options, fuzz `Smith` rewrites if any. (6) bump `.minimum_zig_version = "0.16.0"` and tag.
+## Building and testing
 
-**Across the kingdom:** sigil (applies the settled `io: Io` convention first) → strata / synod / sirocco in parallel (foundation, trivial/zero-dep) →
-zuda / sailor (libraries — fix the shared `linkLibC` break, tag **v3.0.0**) → zr (tooling,
-depends on both libs) → silica (service) → zoltraak (service, largest, last). Do not bump a
-consumer's dependency hash until the producer is tagged; use the 0.16 local-package-override
-feature to point at an unpublished foundation/library checkout while it's still in flight.
+- **Lazy analysis**: a green build does not cover unreferenced functions or other systems. For a
+  library run `zig test -fno-emit-bin -target <t> src/root.zig` for each target. `zig build
+  -Dtarget` only covers the CLI.
+- Cached steps are missing from the `--summary all` count. Use a fresh `--cache-dir` for real
+  numbers.
+- On an arm64 Mac, Debug tests can be 3 to 6 times slower than on 0.15 (the test allocator unwinds
+  the stack, `mem.eql` is slower). It is not a hang. Linux CI is not affected.
+- Check what a suite does to `$HOME`, `/tmp` and fixed ports before the first run. zr's suite once
+  deleted the owner's `~/.zr`.
+- CI uses `mlugg/setup-zig@v2` without `version:`; it reads `minimum_zig_version`.
+- Heavy parallel builds have crashed this Mac: two builds at a time, `-j4`.
 
-## CI
+## Next toolchain bump
 
-Use `mlugg/setup-zig@v2` and let it resolve from `build.zig.zon` — do not hardcode `version:`
-once a repo's `minimum_zig_version = "0.16.0"` is set:
-
-```yaml
-- uses: actions/checkout@v4
-- uses: mlugg/setup-zig@v2   # resolves 0.16.0 from build.zig.zon minimum_zig_version
-- run: zig build test
-```
-
-A repo still on 0.15.2 keeps `minimum_zig_version = "0.15.2"` and an untouched workflow — don't
-edit a realm's CI file as part of an unrelated change before that realm has migrated.
-
-## Gotchas
-
-- `error.Canceled` is **one `l`**. Resist `else => unreachable` on I/O error switches — a
-  swallowed cancelation is a resource leak, not a rare path.
-- `io.async` guarantees completion, not concurrency — it may run inline. If two tasks must
-  make simultaneous progress (producer/consumer on an unbuffered `Io.Queue`), use
-  `io.concurrent` and handle `error.ConcurrencyUnavailable`; `async` there deadlocks under load.
-- `Io.Group` idiom: `var g: Io.Group = .init; defer g.cancel(io);` right after `.init`, then
-  `g.async(io, f, .{...})`, then `try g.await(io);` — `cancel` is a no-op once `await` ran.
-- `File.Writer` is buffered — forgetting `try w.flush()` silently drops output on short CLIs.
-- `readStreaming`/`writeStreaming` are **vectored**: `[]const []u8`, not `[]u8`. Wrap one
-  buffer as `&.{&buf}`, or use the `*All` convenience wrapper for the simple case.
-- `Io.Evented` is `void` on platforms without fiber support — an unconditional reference fails
-  to compile there; guard with `if (fiber.supported)`.
-- The `indexOf`→`find` rename is not a safe blind regex — the `Linear` and `Last` variants
-  don't follow the simple pattern; use the mapping table above, not `s/indexOf/find/`.
-- `ArenaAllocator` is threadsafe and lock-free now — delete `ThreadSafeAllocator` wrappers (the
-  type is gone anyway); don't assume every other allocator gained that property.
-- LLVM loop vectorization is disabled in 0.16 (an LLVM 21 regression workaround) — expect some
-  numeric benchmark drift in CI that is not your code's fault; don't chase it as a bug.
-
-## Sirocco note
-
-Sirocco's target shape changed with 0.16: it should become an **implementation of
-`std.Io.VTable`**, not a parallel I/O API — every consumer already speaks `Io`, so filling in
-the vtable transparently powers `Io.Dir/File/net`, `http.Client`, and `crypto.tls.Client` for
-free. Start from `Io.failing` as the skeleton and replace stubs in priority order (async/group/
-await/cancel, futex, sleep/clock, `net*`, `file*`, `lockStderr`). Build a **hybrid vtable**:
-forward `dir*`/`process*`/`randomSecure` to an embedded `Io.Threaded` until sirocco has its own
-— legitimate, and it shortens the path to usable. Don't reinvent cancelation semantics
-(`Io.Cancelable`/`recancel`/`swapCancelProtection`) — std already assumes them. Differential-test
-every slot against `Io.Threaded`; treat swapping the `Io` at one service's `main` as the acceptance
-test, not a side effect.
+The migration of 2026-12-24 went foundation → sailor and zuda (tagged) → consumers, one PR per repo
+with an independent review. What found the real bugs: the old binary kept for comparing files and
+wire bytes in both directions, a scratch root that references every declaration on both versions,
+and CI on x86-64. Deprecated names still
+in the code: `std.builtin.OptimizeMode` and `.ReleaseFast` (removed after 0.18), `mem.indexOf*`.

@@ -6,10 +6,10 @@
 | Path | `/Users/fn/codespace/citadel/repos/zoltraak` |
 | GitHub | `yusa-imit/zoltraak` |
 | Version | 0.2.0 (`build.zig.zon`) · latest tag v0.2.14 |
-| Zig | 0.15.2 — migrating to 0.16.0 under plan `001` |
-| Depends on | sailor v2.99.0, zuda v2.0.4 |
+| Zig | 0.17.1 (`minimum_zig_version`; CI reads it from there) since 2026-12-24, PR #171 |
+| Depends on | sailor v4.0.0, zuda v3.0.0 (tags) |
 | Consumers | none (leaf service) |
-| blocked_by | zuda v3.0.0, sailor v3.0.0 |
+| blocked_by | — |
 | CI | Linux build + unit tests + shell integration tests; **no cross-compile job yet** (plan 001 adds it) |
 
 ## What it is
@@ -37,10 +37,9 @@ Run notes:
 - Default server binds `127.0.0.1:6379`. Before committing or ending a session, kill any
   server this session started and free the port: `pkill -f zoltraak; lsof -ti :6379 | xargs
   kill 2>/dev/null`.
-- `zig build test` occasionally spawns 2 known-flaky crashing test binaries (`test_iter437`
-  time-series RDB round-trip, `test_iter432` streams RDB round-trip — signal 4, illegal
-  instruction on deserialize). Pre-existing, documented, unrelated to any given change; do
-  not treat a run that hits only these two as a new regression, but do not ignore a third.
+- On macOS in Debug, `test_iter432` and `test_iter437` always crash (6 tests). The cause is a stack
+  overflow: `Storage` is 1.87 MB and each test keeps several copies on the 16 MB main-thread stack.
+  They pass on Linux and with `-Doptimize=safe`. A third crashing binary is a regression.
 - Cross-compile (6 targets), `redis-benchmark` throughput/latency, stress tests, and shell/
   differential tests against real Redis are CI/Docker-only — never run them from a local cron
   session; they can exhaust local resources when multiple kingdom repos' cron jobs overlap.
@@ -54,11 +53,6 @@ Run notes:
   handler in `src/commands/<type>.zig` — parse args, validate, execute against storage, format
   RESP; (3) register in `src/server.zig`'s dispatch table; (4) always WRONGTYPE-check the key's
   type before operating; (5) return native RESP3 map/set types when `protocol == 3`.
-- **Zig 0.15 gotchas specific to this codebase** (until the 0.16 migration lands):
-  `ArrayListUnmanaged` mutation methods take the allocator as their first argument;
-  `std.io.getStdOut().writer(&buf)` + `.interface.print()`, flush before exit;
-  `std.builtin.Type` tags are lowercase (`.int`, `.@"struct"`); use `b.createModule()` for
-  exe/test build targets.
 - **zuda migration state is pinned, not aspirational**: HyperLogLog and Geohash migrations are
   permanently BLOCKED on real API mismatches (HyperLogLog: zuda's container is allocator-based
   and returns errors, Redis needs a fixed-size embedded `[16384]u8` with no error path; Geohash:
@@ -95,9 +89,6 @@ Run notes:
 - Blocking commands (XREAD/XREADGROUP BLOCK, BLPOP/BRPOP/BLMOVE/BLMPOP/BZPOPMIN/BZPOPMAX/
   BZMPOP) use a polling-loop-with-sleep; `src/storage/blocking.zig` (431 lines, real queue
   infra) exists unwired. Est. 3-4 iterations to wire + 5-6 for the event-loop refactor it needs.
-- Two RDB round-trip test binaries crash with signal 4 on deserialize: `test_iter437`
-  (time series), `test_iter432` (streams) — known, unresolved, worth root-causing as a possible
-  safety-check trip (bounds/overflow) rather than a benign flake.
 - 44 of ~90 `src/*.zig` files exceed 800 lines (Tiger Style file-size violation at scale):
   `memory.zig` 15650, `strings.zig` 7869, `json.zig` 5417, `sorted_sets.zig` 5206,
   `cluster.zig` (storage) 5733, `client.zig` 4991, `keys.zig` 4052, `cluster.zig` (commands)
@@ -105,17 +96,6 @@ Run notes:
   17 `catch unreachable` sites unaudited for client-input-reachable violations. 11 unbounded
   `while (true)` loops (some are legitimate server loops, some are the polling-blocking gap
   above).
-- Zig 0.16 migration: `build.zig` fails first (3 errors, `linkSystemLibrary`/`linkLibC` no
-  longer exist on `Step.Compile`) — mechanical, but blocks reaching source at all. Once past
-  that, ~a dozen 0.16 API classes touch ~40 of 89 `src/` files: `ArrayList(T){}` literal removal
-  (63 hits, mechanical), `std.time.*Timestamp` removed (19 hits, needs `Io` threading),
-  `std.Thread.Mutex` moved to `std.Io.Mutex` (9), `std.net` moved under `std.Io.net` (8, the
-  hard architectural piece — TLS/replication/redis_api networking core), `std.fs.cwd()`/`File`
-  reorganized (8), `GeneralPurposeAllocator` renamed `DebugAllocator` (3),
-  `ArrayList.writer()` removed (1). Blocked on sailor and zuda shipping 0.16-compatible
-  `build.zig` first (both fail identically on `linkLibC()`). Effort: large, 5-15 sessions.
-  (~730 additional "expected N argument(s)" errors are pre-existing broken test signatures,
-  reproduce under 0.15.2 too, and are excluded from the above.)
 - Hygiene (next PR): untrack `.DS_Store` (root, `src/`, `docs/`, `.claude/`), delete tracked
   0-byte `test_cms_sig` stub, untrack generated `.iteration`, gitignore `zig-pkg/`, and
   consolidate ~30+ loose iteration/spec/summary `.md` files scattered in `.claude/` root and

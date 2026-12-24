@@ -13,7 +13,7 @@ Every test set covers: the positive contract; the negative space (invalid input,
 valid-becoming-invalid); every declared error variant provoked at least once; leak freedom via
 `std.testing.allocator`; for stateful structures a seeded model-based test against a trivial
 reference model with `check_invariants()` after every step; for parsers a fuzz target
-(`std.testing.fuzz` with `Smith` on 0.16). Use `std.testing.io` for I/O on 0.16;
+(`std.testing.fuzz` with `Smith`). Use `std.testing.io` for I/O;
 `std.testing.tmpDir` with cleanup for files.
 
 Forbidden: `expect(true)`, expected values copied from the implementation, assertion-free

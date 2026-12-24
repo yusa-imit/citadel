@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/yusa-imit/{{NAME}}/workflows/CI/badge.svg)](https://github.com/yusa-imit/{{NAME}}/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Zig](https://img.shields.io/badge/zig-0.15.x-orange.svg)](https://ziglang.org)
+[![Zig](https://img.shields.io/badge/zig-0.17.1-orange.svg)](https://ziglang.org)
 
 ---
 
