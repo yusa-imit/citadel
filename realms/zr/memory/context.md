@@ -1,7 +1,6 @@
 # zr — context
 
-last_seen_at: 2026-11-18T00:00:00Z
-rejected_plans: []
+> Log of the unattended cycles, closed 2026-12-25. Plans and state are in Linear; add nothing here.
 
 ## Cycle 56 — 2026-11-18 — FEATURE (no-op, disk gate)
 - Stopped at preflight: 19 GB free < 20 GB; tree clean on main at 6d05e85; nothing done. Inbox, CI,

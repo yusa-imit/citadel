@@ -11,9 +11,6 @@
 | Consumers | zr, silica, zoltraak, synod — all planned/dotted in `KINGDOM.md`, no solid |
 | | dependency edge exists yet (nothing in sigil is implemented to depend on) |
 | blocked_by | — |
-| periodic_stabilization | off — overrides `protocol/CYCLE.md` §0.2 (`n % 5 == 0`); real |
-| | logic is still landing plan-by-plan (Phase 1), so a scheduled sweep would mostly re-audit |
-| | code from the last cycle. Red CI and an open OWNER `bug` issue still force STABILIZATION. |
 | CI | Linux tests + 6 cross-compile targets (`.github/workflows/ci.yml`) |
 
 ## What it is

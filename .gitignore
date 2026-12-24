@@ -3,8 +3,7 @@
 .claude/scratchpad.md
 .claude/session-counter
 .zr_history
-workflows/.export-raw.json
-realms/*/auto-memory/
+__pycache__/
 
 # scripts/ws.py test logs
 .ws/

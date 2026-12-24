@@ -15,7 +15,7 @@ for n in sigil sirocco strata synod; do
   git -C "$repo" add build.zig .github/workflows/ci.yml README.md LICENSE .gitignore src/stdx.zig 2>/dev/null || true
   git -C "$repo" commit -q -m "chore: sync kingdom templates" && git -C "$repo" push -q -u origin "$br" \
     && gh pr create -R "yusa-imit/$n" --head "$br" --title "chore: sync kingdom templates" \
-         --body "Rendered from citadel/templates. 🤖 Generated with [Claude Code](https://claude.com/claude-code)" >/dev/null
+         --body "Rendered from citadel/templates." >/dev/null
   echo "$n: PR opened from $br"
   git -C "$repo" checkout -q main
 done

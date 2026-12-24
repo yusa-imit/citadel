@@ -20,18 +20,6 @@ cmd = "zr repo run test --tags=zig"
 description = "Tests for the four foundation libraries only"
 cmd = "zr repo run test --tags=foundation"
 
-[tasks.jobs-export]
-description = "Pull current cron job definitions into workflows/"
-cmd = "python3 scripts/jobs.py export"
-
-[tasks.jobs-plan]
-description = "Diff workflows/ against the running cron server (no changes)"
-cmd = "python3 scripts/jobs.py plan"
-
-[tasks.jobs-apply]
-description = "Create/update cron jobs from workflows/ (asks for confirmation)"
-cmd = "python3 scripts/jobs.py apply"
-
 [tasks.scaffold]
 description = "Re-render template-owned files into a component repo: zr scaffold -- <name> --force"
 cmd = "python3 scripts/scaffold.py"

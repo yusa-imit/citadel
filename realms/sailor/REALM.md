@@ -10,8 +10,7 @@
 | Depends on | none (zero-dependency library; `build.zig.zon` has no `.dependencies`) |
 | Consumers | zr, silica, zoltraak |
 | blocked_by | — |
-| cycle_minutes_max | 22 |
-| test_command | `zig build test` takes ~50 s locally; run at most twice per cycle |
+| test_command | `zig build test` takes ~50 s locally |
 | CI | Linux tests + macOS ARM64 (macos-15 pinned) + Windows + 6 cross-compile targets |
 
 ## What it is
@@ -34,34 +33,33 @@ zig build test         # unit tests (~47s wall / 144s CPU; ~13.9k tests, 173 reg
 zig fmt --check src build.zig
 ```
 
-Local-only: `zig build`, `zig build test`, examples. CI-only: 6-target cross-compile, benchmarks
-— except a STABILIZATION cycle (every 5th session, tracked by a session counter), which may run
-them locally, sequentially (one target at a time), and only after confirming
+Local-only: `zig build`, `zig build test`, examples. CI-only: 6-target cross-compile, benchmarks.
+`/stabilize` may run them locally, sequentially (one target at a time), and only after confirming
 `pgrep -f "zig build"` shows no other kingdom repo mid-build: concurrent heavy Zig builds across
 sibling repos have triggered kernel panics on this host before.
 
 No ports, no servers — sailor is a client-side library with nothing to kill between sessions.
-A `wip/timeline-description-rendering` branch preserves this session's mid-cycle TDD work
+A `wip/timeline-description-rendering` branch preserves unfinished TDD work
 (`timeline.zig` renders `TimelineEvent.description`; tests were green, `zig build test` passed
-on the dirty tree) from before the restructure — finish or discard it explicitly in the first
-post-restructure cycle rather than losing it silently.
+on the dirty tree) from before the restructure — finish it, or ask the owner whether to
+drop it, rather than losing it silently.
 
 ## Realm-specific rules
 
 - **Module dependency order** (implement/fix in this order): `term → color → arg → repl →
   progress → fmt → tui`; lower layers never import higher ones.
-- **Consumer registry** (never edit these repos directly; changes reach them only via a
-  `migration,from:sailor` issue after a release): zr uses `arg`/`color`/`progress` (migrating to
+- **Consumer registry** (after a release, `ws.py bump sailor` repins them, one PR
+  each): zr uses `arg`/`color`/`progress` (migrating to
   `tui`); zoltraak uses `arg`/`color`/`repl` (migrating to `tui` for its redis-cli); silica uses
   `arg`/`color`/`repl`/`fmt` (migrating to `tui` for its SQL shell). Every API change must
   consider all three.
 - **Release quirks**: version must be exactly the next minor/patch of the current
   `build.zig.zon` value — never skip, never downgrade; check
   `git tag -l 'v*' --sort=-v:refname` before tagging. MINOR only when a milestone checklist is
-  fully `[x]`; PATCH for fix-only commits (tag only, no `.zon` bump). After every release, file
-  a `migration,from:sailor` issue in each consumer repo.
+  fully `[x]`; PATCH for fix-only commits (tag only, no `.zon` bump). After every release, adapt the
+  consumers (`protocol/VERSIONING.md`).
 - **Local test policy**: local sessions run `zig build`/`zig build test`/examples only; the
-  6-target cross-compile and benchmarks are CI-only except STABILIZATION cycles (see Build and
+  6-target cross-compile and benchmarks are CI-only except in `/stabilize` (see Build and
   test above), which must also run a test-quality audit (weak `or countNonEmptyCells(...)>N`
   disjunctions, placeholder `expect(true)`, whole-area scans, zero-coverage widgets).
 - **zuda-first exceptions**: TUI-specific structures (cell buffer, layout solver, grid, unicode

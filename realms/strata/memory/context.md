@@ -1,7 +1,6 @@
 # strata — context
 
-last_seen_at: 2026-11-18T00:00:00Z
-rejected_plans: []
+> Log of the unattended cycles, closed 2026-12-25. Plans and state are in Linear; add nothing here.
 
 ## Cycle 107 — 2026-11-18 — FEATURE
 - Done: disk gate passed (20 GB, exactly the limit), inbox clean, CI green. Reran WAL benches on main

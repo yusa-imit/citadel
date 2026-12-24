@@ -1,19 +1,46 @@
 {
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
   "permissions": {
     "allow": [
       "Bash(zr:*)",
-      "Bash(python3 scripts/jobs.py plan:*)",
-      "Bash(python3 scripts/jobs.py export:*)",
       "Bash(python3 scripts/scaffold.py:*)",
       "Bash(git status:*)",
       "Bash(git log:*)",
       "Bash(git diff:*)",
       "Bash(gh run list:*)",
       "Bash(gh issue list:*)",
-      "Bash(curl -s http://localhost:3000/jobs:*)",
       "Bash(ls:*)",
       "Bash(cat:*)"
     ],
     "deny": []
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/scripts/hooks/guard_bash.py"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/scripts/hooks/zig_fmt.py"
+          }
+        ]
+      }
+    ]
   }
 }

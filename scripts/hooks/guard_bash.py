@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
-"""PreToolUse guard for Bash in kingdom sessions. Exit 2 blocks the call (before permission rules).
+"""PreToolUse guard for Bash in a citadel session (.claude/settings.json). Exit 2 blocks the call
+before permission rules apply.
 
 Blocks: force pushes; pushes that would land on main (explicit refspec, or a bare push while HEAD is
 main); git add -A/--all/.; reset --hard; clean -f; history rewrites; deleting wip/* or plan/*
-branches; merging PRs that are on hold, draft, from a fork or by another author; rm -rf of a
-workspace root; shell writes into citadel outside the session's own realm or into another repo;
-jobs.py prune, and jobs.py apply unless a citadel session runs it on a clean main equal to
-origin/main; direct calls to the cron server API. It protects data and history. It does not ask for
-approvals: a session merges its own PRs, whatever they touch (protocol/GITHUB.md). This is a text
-matcher, not a policy engine.
+branches; merging PRs that are on hold, draft, from a fork or by another author; rm -rf of the
+workspace or of a repo in it; AI attribution in what a git or gh command publishes. It protects data
+and history. It does not ask for approvals: a session merges its own PRs (protocol/LINEAR.md). This is
+a text matcher, not a policy engine.
 """
 import json
 import os
@@ -20,12 +19,8 @@ data = json.load(sys.stdin)
 cmd = (data.get("tool_input") or {}).get("command", "") or ""
 cwd = os.path.realpath(data.get("cwd") or os.getcwd())
 flat = " ".join(cmd.split())
-# KINGDOM_CODESPACE exists for scripts/tests; the hook's environment comes from the launcher.
-CODESPACE = os.path.realpath(os.environ.get("KINGDOM_CODESPACE", "/Users/fn/codespace"))
-CITADEL = f"{CODESPACE}/citadel"
 HOME = os.path.expanduser("~")
-# Besides workflows/, the files jobs.py reads or renders into a job.
-JOB_SOURCE = re.compile(r"scripts/jobs\.py|core/.*|realms/[^/]+/(settings\.json|system\.md)")
+CITADEL = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 
 
 def block(why):
@@ -33,49 +28,33 @@ def block(why):
     sys.exit(2)
 
 
-def realm_of(path):
-    path = os.path.realpath(path)
-    if not path.startswith(CODESPACE + "/"):
-        return None
-    return path[len(CODESPACE) + 1:].split("/")[0] or None
+# ── AI attribution ─────────────────────────────────────────────────────────────
+ATTRIBUTION = re.compile(
+    r"co-authored-by:[^\n]*(claude|anthropic)|generated (with|by) \[?claude|\U0001F916"
+    r"|claude\.com/claude-code|claude\.ai/code|claude-session:", re.IGNORECASE)
+PUBLISHES = re.compile(r"\bgit\b[^|;&]*\b(commit|tag|notes)\b|\bgh\s+(pr|issue|release|api|gist)\b")
+# -F msg.txt, --file=msg.txt, --body-file msg.md, --notes-file msg.md, -F body=@msg.md
+TEXT_FILE = re.compile(r"(?:\s-F|--file|--body-file|--notes-file|--input)[\s=]+(?:\w+=@)?(\S+)")
 
 
-def citadel_git(*args):
-    return subprocess.run(["git", "-C", CITADEL, *args], capture_output=True, text=True,
-                          timeout=10).stdout
+def published_text(command):
+    """The command itself plus every readable file it takes its message from."""
+    parts = [command]
+    bases = [cwd] + [os.path.join(cwd, os.path.expanduser(d))
+                     for d in re.findall(r"(?:\bcd|\s-C)\s+([^\s;&|]+)", command)]
+    for name in TEXT_FILE.findall(command):
+        name = os.path.expanduser(name.strip("'\""))
+        for base in bases:
+            path = os.path.join(base, name)
+            if os.path.isfile(path) and os.path.getsize(path) <= 1 << 20:
+                with open(path, errors="replace") as f:
+                    parts.append(f.read())
+                break
+    return "\n".join(parts)
 
 
-def cron_apply_refusal(command):
-    """Why `jobs.py apply` may not run now, or None. Apply pushes citadel's workflows/ to the
-    cron server, so it must be citadel's own jobs.py, run by a citadel session whose checkout is
-    main == origin/main with clean job sources: then the server runs what main says."""
-    if realm != "citadel":
-        return "only a citadel session may apply cron jobs"
-    script = re.search(r"(\S*jobs\.py)\s+apply\b", command).group(1).strip("'\"")
-    if not script.startswith("/") and re.search(r"(^|[\s;&|(])(cd|pushd)\s", command):
-        return "after cd, name citadel's jobs.py by its absolute path"
-    resolved = os.path.realpath(os.path.join(cwd, os.path.expanduser(script)))
-    if resolved != f"{CITADEL}/scripts/jobs.py":
-        return "only citadel's scripts/jobs.py may apply"
-    try:
-        branch = citadel_git("symbolic-ref", "--short", "HEAD").strip()
-        head = citadel_git("rev-parse", "HEAD").strip()
-        tracking = citadel_git("rev-parse", "refs/remotes/origin/main").strip()
-        status = citadel_git("status", "--porcelain=v1", "--untracked-files=all", "-z")
-    except Exception as e:
-        return f"cannot inspect the citadel checkout ({e})"
-    if branch != "main":
-        return "the citadel checkout is not on main"
-    if not head or head != tracking:
-        return "citadel main differs from origin/main; pull first"
-    dirty = [e[3:] for e in status.split("\0")
-             if e[3:].startswith("workflows/") or JOB_SOURCE.fullmatch(e[3:])]
-    if dirty:
-        return f"uncommitted job sources: {', '.join(dirty[:5])}"
-    return None
-
-
-realm = realm_of(cwd)  # None outside the workspace; 'citadel' for operator sessions
+if PUBLISHES.search(flat) and ATTRIBUTION.search(published_text(cmd)):
+    block("no AI attribution in commits, tags, PRs, issues or releases; remove that line and retry")
 
 # ── git ────────────────────────────────────────────────────────────────────────
 GIT = r"\bgit\b(?:\s+-C\s+\S+)?[^|;&]*?"
@@ -90,9 +69,15 @@ if pm:
     toks = [t for t in pm.group(1).split() if not t.startswith("-")]
     dest = toks[1] if len(toks) > 1 else "HEAD"
     if dest == "HEAD" or ":" not in dest and dest == "":
+        where = cwd
+        for d in re.findall(r"(?:^|[;&|(]\s*)cd\s+([^\s;&|]+)", flat[:pm.start()] + " "):
+            where = os.path.join(where, os.path.expanduser(d.strip("'\"")))
+        target = re.search(r"\bgit\s+-C\s+(\S+)[^|;&]*?\bpush\b", pm.group(0))
+        if target:
+            where = os.path.join(where, os.path.expanduser(target.group(1).strip("'\"")))
         branch = "main"  # fail closed
         try:
-            branch = subprocess.run(["git", "-C", cwd, "symbolic-ref", "--short", "HEAD"],
+            branch = subprocess.run(["git", "-C", where, "symbolic-ref", "--short", "HEAD"],
                                     capture_output=True, text=True, timeout=10).stdout.strip() or "main"
         except Exception:
             pass
@@ -116,38 +101,9 @@ for target in re.findall(r"\brm\b[^|;&]*\s-[a-zA-Z]*[rR][a-zA-Z]*\s+((?:\S+\s*)+
             continue
         t = os.path.expanduser(tok.replace("$HOME", HOME)).rstrip("/") or "/"
         t = os.path.realpath(t if t.startswith("/") else os.path.join(cwd, t))
-        if t in ("/", HOME, CODESPACE) or (t.startswith(CODESPACE + "/") and t.count("/") == CODESPACE.count("/") + 1):
-            block("refusing to remove a workspace or repository root")
-
-# ── shell writes outside the session's territory (realm sessions only) ────────
-if realm and realm != "citadel":
-    own = f"{CITADEL}/realms/{realm}/"
-    if re.search(r"(>>?|\btee\b|\bsed\s+-i|\bcp\b|\bmv\b|\binstall\b|\btruncate\b|\bdd\b)", flat):
-        for tok in flat.split():
-            t = tok.strip("'\"")
-            if "/" not in t and not t.startswith("~") and "." not in t:
-                continue
-            if t.startswith("-"):
-                continue
-            path = t if t.startswith("/") or t.startswith("~") else os.path.join(cwd, t)
-            path = os.path.realpath(os.path.expanduser(path.replace("$HOME", HOME)))
-            if path.startswith(CITADEL + "/") and not path.startswith(own):
-                block(f"realm session for '{realm}' may only write citadel/realms/{realm}/")
-            other = realm_of(path)
-            if other and other not in (realm, "citadel") and not path.startswith("/private/tmp"):
-                block(f"realm session for '{realm}' may not write into another repository")
-            rel = os.path.relpath(path, f"{CODESPACE}/{realm}")
-            if not rel.startswith("..") and rel.split("/")[0] in ("CLAUDE.md", "CLAUDE.local.md", ".claude"):
-                block("realm repos carry no AI files")
-# ── cron server: only citadel's main reaches it ────────────────────
-if re.search(r"\bjobs\.py\s+prune\b", flat):
-    block("jobs.py prune deletes jobs that exist only on the server; name them instead")
-if re.search(r"\bjobs\.py\s+apply\b", flat):
-    refusal = cron_apply_refusal(flat)
-    if refusal:
-        block(f"jobs.py apply refused: {refusal}")
-if re.search(r":3000/jobs\b", flat):
-    block("the cron server is reached only through citadel's scripts/jobs.py")
+        repos = f"{CITADEL}/repos"
+        if t in ("/", HOME, os.path.dirname(CITADEL), CITADEL, repos) or os.path.dirname(t) == repos:
+            block("refusing to remove the workspace or a repository in it")
 
 # ── gh pr merge, any form ─────────────────────────────────────────────────────
 if re.search(r"\bgh\s+pr\s+merge\b", flat):

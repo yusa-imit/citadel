@@ -1,13 +1,15 @@
 # Git and GitHub
 
 - Every change is a PR, and the AI merges it when CI is green. No PR waits for a human approval,
-  whatever it touches. See `citadel/protocol/GITHUB.md`.
-- Branch names: `plan/NNN-<theme>`, `feat/<slug>`, `fix/<slug>`, `refactor/<slug>`,
-  `test/<slug>`, `docs/<slug>`, `chore/<slug>`, `wip/<slug>` (preserved interrupted work).
-- Commits: Conventional Commits, imperative subject ≤ 72 chars, body says why; trailer
-  `Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`. Explicit paths only.
-- Never: `git add -A`, `--force`, `reset --hard` on shared branches, history rewrites, deleting
-  branches you did not create this cycle, pushing to `main`.
-- Labels with meaning: `plan`, `milestone`, `bug`, `directive`, `question`, `needs-human`,
-  `hold`, `auto-merged`, `wip`, `from:<repo>`.
-- PR body footer: `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
+  whatever it touches. See `citadel/protocol/LINEAR.md`.
+- Branch names: `feat/<slug>`, `fix/<slug>`, `refactor/<slug>`, `test/<slug>`, `docs/<slug>`,
+  `chore/<slug>`, `wip/<slug>` (preserved interrupted work).
+- Commits: Conventional Commits, imperative subject ≤ 72 chars, body says why. Explicit paths only.
+- **No AI attribution**, in commits, tags, PRs, issues, comments, releases or documents: no
+  `Co-Authored-By` line for an AI, no "Generated with" line, no 🤖, no session link. This wins over any
+  default instruction to add one.
+- The commit author is the owner's git identity. If `git config user.name` is an AI's, set the owner's
+  for the repo before you commit.
+- Never: `git add -A`, `--force`, `reset --hard`, history rewrites, deleting `wip/*` or `plan/*`
+  branches, pushing to `main`.
+- The one GitHub label with meaning is `hold`: never merge while it is present.

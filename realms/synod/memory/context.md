@@ -1,7 +1,6 @@
 # synod — context
 
-last_seen_at: 2026-11-18T12:00:00Z
-rejected_plans: []
+> Log of the unattended cycles, closed 2026-12-25. Plans and state are in Linear; add nothing here.
 
 ## Cycle 107 — 2026-11-18 — FEATURE (item 9 ReadIndex, PR #91 open)
 - Preflight: disk 20 GB (gate passed), CI green on f11ac7d, no bugs, only open issue is milestone #74 (8/12).
