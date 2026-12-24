@@ -33,14 +33,14 @@ and library releases by tag, never by git ref. Full map: `citadel/docs/KINGDOM.m
 ## Working across repos
 
 Tool: `python3 scripts/ws.py` in citadel (`--help` lists everything). It picks the Zig version each
-repo needs; plain `zig` on PATH is 0.15.2 and fails on the 0.16 repos.
+repo needs; plain `zig` on PATH is 0.15.2 and fails on all of them.
 
 1. **Start**: `ws.py sync`, then `ws.py status`.
 2. **Change**: in each repo you touch, branch from `main`, using the same branch name everywhere.
    Edit the library and its consumers in one session; do not file an issue to hand work to
    another session.
 3. **Test**: `ws.py test --affected` tests the changed repos and builds their consumers against the
-   local change (`zig build --fork`). It skips consumers still on Zig 0.15; say so in the PR.
+   local change (`zig build --fork`).
 4. **Ship**: one PR per repo, linked to each other, merged bottom layer first. Release the library
    (`protocol/VERSIONING.md`), then `ws.py bump <lib>` repins every consumer that can take it.
 5. **Record**: once the repo PRs are on `main`, `ws.py sync` and commit the moved `repos/*` pointers
@@ -55,8 +55,8 @@ A bug or red CI is fixed before new features. Multi-step work gets a plan in `do
 
 **Dormant**: unattended one-repo cycles (`/cycle`, `core/CONTRACT.md`, `workflows/`,
 `realms/*/system.md`) have been paused since 2026-12-24, pending a redesign. They apply only to a
-session started as `/cycle <realm>`. The older checkouts at `/Users/fn/codespace/<repo>` belong to
-them and hold unpushed branches: do not work there, and do not delete them.
+session started as `/cycle <realm>`. The separate checkouts they ran in are gone; the only checkouts
+are `citadel/repos/<repo>`.
 
 ## Engineering law
 
@@ -76,9 +76,8 @@ safety, then performance, then developer experience. In one breath:
 7. Determinism is a feature: inject clock, PRNG, allocator, `Io`. Model-based seeded tests are
    the library form of simulation testing.
 
-Zig is 0.16.0 kingdom-wide (`citadel/core/rules/zig-0.16.md`); realms still on 0.15.2 are
-migrating under their `001` plan and must not add new 0.15-only code. The `io: std.Io`
-convention in that file is settled law, not pending. Realm rules in `REALM.md` may override a
+Zig is 0.17.1 kingdom-wide. Read `citadel/core/rules/zig.md` before writing Zig: it is newer than your
+training. The `io: std.Io` convention in that file is settled law. Realm rules in `REALM.md` may override a
 core rule for that repo when they cite it and say why.
 
 ## Working rules

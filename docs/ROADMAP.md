@@ -16,6 +16,12 @@ each repo's `docs/plans/`. Updated by citadel cycles and by `/integrate`.
 
 ## Phase 1 — Plan 001 everywhere: Zig 0.16 + Tiger Style baseline
 
+**The Zig part is done**: all nine repos are on Zig 0.17.1 since 2026-12-24, straight from 0.16 or 0.15
+(PRs: sigil #101, strata #93, synod #92, sirocco #88, sailor #87, zuda #91, zr #211, silica #192,
+zoltraak #171; releases sailor v4.0.0 and zuda v3.0.0). The table below is the state before that. What
+is left of the `001` plans is in each repo's `docs/plans/001-*.md`. Bugs found on the way are issues
+labeled `bug`: silica #193-#196, zoltraak #172-#176, zr #212-#213, zuda #93, strata #94, sirocco #89.
+
 Every realm's first plan has the same skeleton; the probe numbers set the size.
 
 | Realm | 0.16 errors (probe) | Effort | Blocked by | Version impact |
@@ -35,8 +41,8 @@ Plan 001 skeleton (planner adapts):
 2. `tidy` test: a `zig build test` step that enforces line length 100, function length 70
    (ratchet: red zone 71–72 for existing code), ban list (`catch unreachable` without proof,
    `std.debug.print` in lib, `std.time.*` in lib, `usize` in formats), `//!` headers.
-3. Zig 0.16 migration in checklist order (`citadel/core/rules/zig-0.16.md`), `io: Io`
-   convention applied, `minimum_zig_version = "0.16.0"`, CI on 0.16.
+3. Zig migration (`citadel/core/rules/zig.md`), `io: Io` convention applied, CI on the same version.
+   Done, on 0.17.1.
 4. Assertion baseline: every public function of the top-N hot modules gets pre/post assertions
    (N sized to the realm).
 5. Finish the `wip/*` branch or leave it in place with the decision recorded — the AI never
@@ -44,19 +50,13 @@ Plan 001 skeleton (planner adapts):
 6. README/CHANGELOG reconciled with reality; release per version impact.
 
 Order of execution across realms (cron runs all realms; blocked items wait):
-sigil, strata, synod, sirocco (the `io: Io` convention is already settled in `zig-0.16.md`;
+sigil, strata, synod, sirocco (the `io: Io` convention is already settled in `zig.md`;
 sigil merely applies it first) → zuda, sailor (release v3.0.0) → zr → silica → zoltraak.
 `blocked_by` is a predicate on tags (`zuda>=3.0.0`), resolved by the cycle each run.
 
-### Blocker: zuda pin has diverged (2026-09-06 survey)
+### Resolved: zuda pins had diverged (2026-09-06 to 2026-12-24)
 
-`zr-repos.toml [deps]` names zuda as a shared dependency of zr, silica, zoltraak, but the three
-`build.zig.zon` pins have split three ways: zr pins `git+…?ref=main#4ff2325` (a forbidden
-`git+…?ref=` pin, `core/rules/00-kingdom.md`) resolving to an untagged commit ~150 commits past
-v2.0.4 (pre-v2.1.0), zoltraak pins tag v2.0.4, silica pins tag v2.3.0. Converges naturally once
-zr and zoltraak complete their `001` migration
-(both are `blocked_by zuda>=3.0.0` already) and move to tag-pinned zuda v3.0.0 — no separate
-action needed unless a realm cycle lands a non-tag pin again.
+zr, silica and zoltraak all pin zuda v3.0.0 and sailor v4.0.0 by tag; `ws.py pins --check` passes.
 
 ### Blocker: host disk below the 20 GB preflight gate (2026-11-08, cleared 2026-11-09, reopened 2026-11-10)
 

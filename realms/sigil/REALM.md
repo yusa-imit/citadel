@@ -5,11 +5,8 @@
 | Layer | foundation |
 | Path | `/Users/fn/codespace/citadel/repos/sigil` |
 | GitHub | `yusa-imit/sigil` |
-| Version | 0.3.0 (`build.zig.zon`) · latest tag v0.3.0 (2026-10-14, cycle 52, PR #53; first tag, |
-| | plan 004 closed 11/11) |
-| Zig | 0.16.0 (`minimum_zig_version`, CI resolves from manifest since PR #8, cycle 6); |
-| | plans 001-004 closed: `core/`, `reflect/`, `json/` (scanner, dom, writer, parse/stringify, |
-| | parseFile/stringifyFile) implemented. Plan 005 (Phase 2E `path/`) open as plan PR #54. |
+| Version | 0.6.0 (`build.zig.zon`) · latest tag v0.6.0 |
+| Zig | 0.17.1 (`minimum_zig_version`; CI reads it from there) since 2026-12-24, PR #101 |
 | Depends on | none — Zig std only (ADR-001); `build.zig.zon` `.dependencies = .{}` |
 | Consumers | zr, silica, zoltraak, synod — all planned/dotted in `KINGDOM.md`, no solid |
 | | dependency edge exists yet (nothing in sigil is implemented to depend on) |

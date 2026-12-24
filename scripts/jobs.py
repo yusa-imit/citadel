@@ -145,7 +145,7 @@ def cmd_render():
     # ancestor directories do NOT load in realm sessions (probed 2026-09-06), so this is the only
     # channel that provably reaches every session.
     rules_dir = ROOT / "core" / "rules"
-    order = ["00-kingdom.md", "git-github.md", "docs.md", "testing.md", "tiger-style.md", "zig-0.16.md"]
+    order = ["00-kingdom.md", "git-github.md", "docs.md", "testing.md", "tiger-style.md", "zig.md"]
     rules = []
     for name in order:
         text = (rules_dir / name).read_text()

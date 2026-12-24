@@ -5,8 +5,8 @@
 | Layer | foundation |
 | Path | `/Users/fn/codespace/citadel/repos/strata` |
 | GitHub | `yusa-imit/strata` |
-| Version | 0.1.0 (`build.zig.zon`) · latest tag none (unreleased) |
-| Zig | 0.15.2 — migrating to 0.16.0 under plan `001` (probe: 1 error, trivial, <1h) |
+| Version | 0.6.0 (`build.zig.zon`) · latest tag v0.6.0 |
+| Zig | 0.17.1 (`minimum_zig_version`; CI reads it from there) since 2026-12-24, PR #93 |
 | Depends on | none — Zig std only (ADR-001) |
 | Consumers | silica, zoltraak, synod (planned/adapter; per `citadel/docs/KINGDOM.md`) |
 | blocked_by | — |
@@ -94,6 +94,3 @@ Total `src/` LOC: 265. Every nested subdirectory referenced above is currently e
 - One CI run failed on the bootstrap commit itself, fixed one commit later; the fix has only
   ever been exercised on that single subsequent run.
 - Single-maintainer, 2-commit repo, no open issues/PRs, no external review yet.
-- Zig 0.16.0 probe: 1 error class (`GeneralPurposeAllocator` → `DebugAllocator` rename, plus
-  latent `argsAlloc`/`argsFree` removal), confined to `src/main.zig`; the entire library
-  (root.zig + all 10 stub modules) already compiles and passes on 0.16.0 unmodified.

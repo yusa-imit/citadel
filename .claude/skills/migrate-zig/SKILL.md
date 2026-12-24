@@ -1,23 +1,27 @@
 ---
 name: migrate-zig
-description: Migrate a realm from Zig 0.15.2 to 0.16.0 following the kingdom checklist (std.Io, allocators, ArrayList, time, threads, build.zig, tests, CI).
-argument-hint: <realm>
+description: Move the kingdom, or one realm, to a new Zig version — order, compatibility proof, silent-change audit, review, releases.
+argument-hint: <version> [realm]
 ---
 
-Read `citadel/core/rules/zig-0.16.md` first. Toolchain: `/Users/fn/.zr/toolchains/zig/0.16.0/zig`
-(global `zig` is 0.15.2 until the realm is migrated; after migration set `minimum_zig_version`
-to `0.16.0` so `mlugg/setup-zig@v2` resolves it in CI).
+Read `citadel/core/rules/zig.md` and the release notes of the new version first. Install it under
+`~/.zr/toolchains/zig/<version>` and check the sha256 from ziglang.org.
 
-Order inside a realm: `build.zig` (`link_libc` on the module, no `linkLibC()`) →
-`src/main.zig` (`pub fn main(init: std.process.Init)`) → allocators → `std.fs` → `std.Io.Dir/File`
-→ `std.time` → `std.Io.Clock/Timestamp` → `std.Thread.*` sync → `std.Io.*` → `std.net` →
-`std.Io.net` → `std.io` readers/writers → `ArrayList` `.empty` → `std.mem.indexOf*` → `find*`
-→ `error.Canceled` prongs → tests (`std.testing.io`, Smith fuzzers) → CI (`0.16.0`).
+Order across repos: foundation (sigil, strata, synod, sirocco) → sailor and zuda, each released with
+a MAJOR version → zr, silica, zoltraak, which need those tags. One PR per repo, branch
+`chore/zig-<version>`.
 
-Convention (kingdom-wide, decided in sigil's 001): library functions that do I/O take
-`io: std.Io` as the first parameter after the receiver; long-lived owning structs may cache an
-`Io` field; tests use `std.testing.io`. Do not build on `std.Io.Threaded.global_single_threaded`.
+In each repo:
+1. Baseline: export `origin/main` with `git archive` and run its suites on the old version with a
+   scratch `HOME`. Keep the old binaries.
+2. `build.zig` and pins → syntax → mechanical renames by script → API changes from the leaves up →
+   tests → CI and docs. `minimum_zig_version` picks the CI version.
+3. Go through the release notes for changes that still compile. Check every site, not only the
+   tests, and add what you learn to `zig.md`.
+4. Compile what laziness hides: a scratch root that references every declaration, on both versions,
+   for each CI target. Build the steps that CI skips (benchmarks, fuzzers, examples).
+5. Files and wire bytes: old writes and new reads, and the reverse. Fixed inputs give equal bytes.
+6. An independent `code-reviewer` that looks for behaviour that changed silently.
 
-Blockers: a consumer cannot finish until its kingdom dependencies have tagged 0.16 releases
-(`blocked_by` in `REALM.md`). Migrate what compiles without them, keep the PR open as draft
-(`gh pr ready --undo`) until the tags exist, then bump `build.zig.zon` hashes.
+The numbers must not drop: same tests, none skipped or loosened. Two builds at a time on this Mac.
+Finally update `zig.md`, `REALM.md`, `docs/KINGDOM.md`, the templates and the submodule pointers.

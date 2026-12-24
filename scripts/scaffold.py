@@ -17,6 +17,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "templates" / "repo"
 SPECS = ROOT / "specs"
+ZIG_VERSION = "0.17.1"
+ZIG = str(pathlib.Path.home() / ".zr/toolchains/zig" / ZIG_VERSION / "zig")
 
 
 def render(text: str, ctx: dict) -> str:
@@ -67,7 +69,7 @@ def zig_fingerprint(name: str) -> str:
     with tempfile.TemporaryDirectory() as td:
         scratch = pathlib.Path(td) / name
         scratch.mkdir()
-        subprocess.run(["zig", "init"], cwd=scratch, check=True, capture_output=True)
+        subprocess.run([ZIG, "init"], cwd=scratch, check=True, capture_output=True)
         zon = (scratch / "build.zig.zon").read_text()
         return re.search(r"\.fingerprint = (0x[0-9a-f]+)", zon).group(1)
 
@@ -130,18 +132,13 @@ const {spec['name']} = @import("{spec['name']}");
 
 /// Minimal CLI: `{spec['name']} version` / `{spec['name']} --help`.
 /// Diagnostic subcommands are added as modules land (see docs/PRD.md).
-pub fn main() !void {{
-    var gpa_state = std.heap.GeneralPurposeAllocator(.{{}}){{}};
-    defer _ = gpa_state.deinit();
-    const gpa = gpa_state.allocator();
-
-    const args = try std.process.argsAlloc(gpa);
-    defer std.process.argsFree(gpa, args);
+pub fn main(init: std.process.Init) !void {{
+    const io = init.io;
+    const args = try init.minimal.args.toSlice(init.arena.allocator());
 
     var stdout_buffer: [512]u8 = undefined;
-    var stdout_writer = std.fs.File.stdout().writer(&stdout_buffer);
+    var stdout_writer = std.Io.File.stdout().writerStreaming(io, &stdout_buffer);
     const out = &stdout_writer.interface;
-    defer out.flush() catch {{}};
 
     const cmd = if (args.len > 1) args[1] else "--help";
     if (std.mem.eql(u8, cmd, "version")) {{
@@ -156,6 +153,7 @@ pub fn main() !void {{
             \\\\
         , .{{}});
     }}
+    try out.flush();
 }}
 
 test "cli: version is exposed" {{
@@ -181,29 +179,25 @@ const benches = [_]Bench{{
     .{{ .name = "noop", .run = noop }},
 }};
 
-pub fn main() !void {{
-    var gpa_state = std.heap.GeneralPurposeAllocator(.{{}}){{}};
-    defer _ = gpa_state.deinit();
-    const gpa = gpa_state.allocator();
-
-    const args = try std.process.argsAlloc(gpa);
-    defer std.process.argsFree(gpa, args);
+pub fn main(init: std.process.Init) !void {{
+    const io = init.io;
+    const args = try init.minimal.args.toSlice(init.arena.allocator());
     const filter: ?[]const u8 = if (args.len > 1) args[1] else null;
 
     var buf: [1024]u8 = undefined;
-    var w = std.fs.File.stdout().writer(&buf);
+    var w = std.Io.File.stdout().writerStreaming(io, &buf);
     const out = &w.interface;
-    defer out.flush() catch {{}};
 
     for (benches) |b| {{
-        if (filter) |f| if (std.mem.indexOf(u8, b.name, f) == null) continue;
-        var timer = try std.time.Timer.start();
-        const ops = try b.run(gpa);
-        const ns = timer.read();
+        if (filter) |f| if (std.mem.find(u8, b.name, f) == null) continue;
+        const start = std.Io.Clock.awake.now(io);
+        const ops = try b.run(init.gpa);
+        const ns: u64 = @intCast(start.untilNow(io, .awake).nanoseconds);
         const ns_per_op = if (ops == 0) 0 else ns / ops;
         const ops_per_s = if (ns == 0) 0 else ops * std.time.ns_per_s / ns;
         try out.print("{{s:<32}} {{d:>12}} ops/s {{d:>10}} ns/op\\n", .{{ b.name, ops_per_s, ns_per_op }});
     }}
+    try out.flush();
 }}
 """
 
@@ -213,7 +207,7 @@ def build_zon(spec, fp):
     .name = .{spec['name']},
     .version = "0.1.0",
     .fingerprint = {fp}, // Changing this has security and trust implications.
-    .minimum_zig_version = "0.15.2",
+    .minimum_zig_version = "{ZIG_VERSION}",
     .dependencies = .{{}},
     .paths = .{{
         "build.zig",

@@ -5,7 +5,7 @@ const std = @import("std");
 /// Steps:
 ///   zig build            — build library + CLI
 ///   zig build test       — run all unit tests
-///   zig build bench      — run benchmarks (ReleaseFast recommended)
+///   zig build bench      — run benchmarks (always built with .fast)
 ///   zig build docs       — generate API docs into zig-out/docs
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
@@ -35,7 +35,7 @@ pub fn build(b: *std.Build) void {
     const run_cmd = b.addRunArtifact(exe);
     run_step.dependOn(&run_cmd.step);
     run_cmd.step.dependOn(b.getInstallStep());
-    if (b.args) |args| run_cmd.addArgs(args);
+    run_cmd.addPassthruArgs();
 
     // Tests
     const mod_tests = b.addTest(.{ .root_module = mod });
@@ -52,14 +52,14 @@ pub fn build(b: *std.Build) void {
         .root_module = b.createModule(.{
             .root_source_file = b.path("bench/main.zig"),
             .target = target,
-            .optimize = .ReleaseFast,
+            .optimize = .fast,
             .imports = &.{
                 .{ .name = "{{NAME}}", .module = mod },
             },
         }),
     });
     const run_bench = b.addRunArtifact(bench);
-    if (b.args) |args| run_bench.addArgs(args);
+    run_bench.addPassthruArgs();
     const bench_step = b.step("bench", "Run benchmarks");
     bench_step.dependOn(&run_bench.step);
 

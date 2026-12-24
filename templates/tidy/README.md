@@ -3,10 +3,8 @@
 > the `debug.assert(` alias rule are reviewed by `code-reviewer`, not by tidy.
 
 The kingdom's reference lint. One file, `tidy.zig`, zero dependencies, compiles and passes its
-own unit tests under both `/opt/homebrew/bin/zig` (0.15.2) and
-`/Users/fn/.zr/toolchains/zig/0.16.0/zig` (0.16.0) — the two toolchains a realm may be pinned to
-during the kingdom's 0.15 → 0.16 migration window. See `citadel/core/rules/tiger-style.md`
-§5 ("Mechanical checks") for the rules this file enforces; this is that checker.
+own unit tests on Zig 0.17.1. The `std.fs` half for Zig 0.15 is dead code now and can go the next
+time this file changes. See `citadel/core/rules/tiger-style.md` §5 ("Mechanical checks") for the rules this file enforces; this is that checker.
 
 ## Wiring it into a realm's `build.zig`
 
@@ -153,6 +151,4 @@ zig build-exe tidy.zig -femit-bin=tidy  # or wire it via build.zig as shown abov
 ./tidy --root /path/to/a/realm
 ```
 
-Run both commands under each toolchain the kingdom currently supports (0.15.2 and 0.16.0) before
-trusting a change to this file — the dual-toolchain compatibility is the entire point of keeping
-`tidy.zig` a single comptime-branched source file instead of two.
+Use the kingdom's toolchain, `~/.zr/toolchains/zig/0.17.1/zig`.

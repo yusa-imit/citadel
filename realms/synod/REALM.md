@@ -5,8 +5,8 @@
 | Layer | foundation |
 | Path | `/Users/fn/codespace/citadel/repos/synod` |
 | GitHub | `yusa-imit/synod` |
-| Version | 0.4.0 (`build.zig.zon`) · latest tag v0.4.0 (2026-10-14, PR #54) |
-| Zig | 0.15.2 (migrating to 0.16.0 under plan 001) |
+| Version | 0.5.0 (`build.zig.zon`) · latest tag v0.5.0 |
+| Zig | 0.17.1 (`minimum_zig_version`; CI reads it from there) since 2026-12-24, PR #92 |
 | Depends on | none — Zig std only (ADR-001); kingdom integrations are opt-in adapters |
 | Consumers | silica (replication/failover), zoltraak (cluster/sentinel) |
 | blocked_by | — |
@@ -69,7 +69,7 @@ long-running local suites, synod should never need a "run this overnight" local 
   - `raft/`, `membership/`, `detector/` never import `std.net`, `std.fs`, or `std.time`
     directly — no I/O in the core.
   - Clock and RNG are always injected (`Clock`/`Rng` vtables); never call
-    `std.time.milliTimestamp()` (or its 0.16 `Io.Clock` equivalent) from core code.
+    `std.time.milliTimestamp()` (or its `Io.Clock` equivalent) from core code.
   - All state transitions happen only via `step()` / `tick()`; nothing mutates a core struct's
     fields from outside.
   - Effects are returned by value; the core never calls a callback.
@@ -107,8 +107,5 @@ long-running local suites, synod should never need a "run this overnight" local 
 - README/PRD read as if a full Raft+SWIM+detector+HLC+simulator library exists; 0% of that
   logic is written and `docs/milestones.md`'s 24-item checklist is 100% unchecked. Do not treat
   this repo as usable or as a real dependency yet.
-- README's Zig version badge still reads `zig-0.15.x`; repo has been on 0.16.0 since PR #7.
-  Milestone item 10 (README/PRD/CHANGELOG reconciliation) covers this — do not fix it as a
-  stray stabilization task, it's already scoped as the next planned FEATURE item.
 - `CHANGELOG.md` has existed since PR #4 (cycle 1) — the old "no CHANGELOG.md yet" note here and
   in `STATE.md` was stale as of cycle 10; corrected.

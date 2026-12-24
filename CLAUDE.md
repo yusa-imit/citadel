@@ -28,7 +28,7 @@ repos/<repo>/            the nine Zig repos (git submodules, branch main)
 scripts/ws.py            cross-repo tool: sync, status, test, pins, bump
 core/KINGDOM.md          the core consciousness (loads everywhere)
 core/CONTRACT.md         system-prompt hard rules (appended to every realm session)
-core/rules/*.md          kingdom rules; tiger-style.md and zig-0.16.md are path-scoped to Zig
+core/rules/*.md          kingdom rules; tiger-style.md and zig.md are path-scoped to Zig
 core/fleet-settings.json permissions + hooks for realm sessions (rendered per realm)
 protocol/                CYCLE.md · GITHUB.md · DOCS.md · VERSIONING.md
 .claude/agents/          planner · architect · zig-developer · test-writer · code-reviewer ·

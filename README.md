@@ -38,8 +38,8 @@ A citadel commit records one commit of every repo: a set of versions that work t
   ([protocol/GITHUB.md](protocol/GITHUB.md)).
 - Repos contain no AI files ([protocol/DOCS.md](protocol/DOCS.md)); realm-specific knowledge lives
   in `realms/<repo>/` (REALM.md, STATE.md, memory/).
-- Engineering law: Tiger Style adapted for libraries (`core/rules/tiger-style.md`); Zig 0.16
-  kingdom-wide (`core/rules/zig-0.16.md`).
+- Engineering law: Tiger Style adapted for libraries (`core/rules/tiger-style.md`); Zig 0.17.1
+  kingdom-wide (`core/rules/zig.md`).
 
 ### Commands
 

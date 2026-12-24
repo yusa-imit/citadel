@@ -6,11 +6,10 @@
 | Path | `/Users/fn/codespace/citadel/repos/zr` |
 | GitHub | `yusa-imit/zr` |
 | Version | 1.114.0 (`build.zig.zon`) · latest tag v1.114.0 |
-| Zig | 0.15.2 — migrating to 0.16.0 under plan `001` |
-| Depends on | sailor v2.99.0 (tag tarball); zuda v2.0.4 (git ref, not a tag — see Known gaps) |
+| Zig | 0.17.1 (`minimum_zig_version`; CI reads it from there) since 2026-12-24, PR #211 |
+| Depends on | sailor v4.0.0, zuda v3.0.0 (tags) |
 | Consumers | none — no kingdom repo depends on zr |
-| blocked_by | zuda v3.0.0, sailor v3.0.0 (both need their own `build.zig` migrated to 0.16 |
-| | before zr's `zig build` can even start resolving deps on 0.16.0) |
+| blocked_by | — |
 | CI | Linux tests + cross-compile release matrix (`.github/workflows/{ci,release}.yml`) |
 
 ## What it is
@@ -44,8 +43,14 @@ Run notes:
   environment quirk, not a bug, ignore it here.
 - An untracked `zig-pkg/` directory appears at repo root from build/dependency-resolution runs;
   it is not gitignored — do not `git add` it.
-- GPA leak detection can make `zig build test` exit non-zero even when every log line says
-  "0 failed" — always grep the log for `leaked` separately from `FAIL` (see STATE.md history).
+- **HOME**: until PR #211 the integration suite deleted `~/.zr/toolchains`, `~/.zr/plugins` and
+  `~/.zr_history` of whoever ran it. On `main` every `zr` a test starts gets its own HOME
+  (`helpers.testHome`). Checkouts older than that, and `zr` binaries you start by hand, still need
+  `HOME=<scratch>`. The unit tests still create and remove test plugins in the real `~/.zr/plugins`.
+- Leak detection can make `zig build test` exit non-zero even when every log line says "0 failed" —
+  always grep the log for `leaked` separately from `FAIL` (see STATE.md history).
+- CI builds neither `test-tui-bench`, `test-perf-streaming` nor the fuzzers. Compile them yourself
+  after an API change.
 
 ## Realm-specific rules
 
@@ -95,17 +100,9 @@ subagent model split are already covered by `citadel/core/rules/00-kingdom.md` a
 ## Known gaps (from STATE.md)
 
 - **Zero `std.debug.assert`** in 112.5K LOC of `src/` — no runtime invariant-checking discipline
-  anywhere; the standout Tiger Style gap for this realm going into 0.16 migration work.
+  anywhere; the standout Tiger Style gap for this realm.
 - 24 files over 800 lines; `config/parser.zig`'s `parseToml` alone is ~5112 lines in one function.
 - 12 `catch unreachable` sites — each a latent panic if the "impossible" error occurs.
-- `zuda` is pinned by a git ref (`main#4ff2325`), not a tag, and at v2.0.4 while `silica` pins
-  v2.3.0 — both violate kingdom rules (tag-only pins, one version kingdom-wide); flagged in
-  `citadel/docs/KINGDOM.md` ROADMAP Phase 0 already.
-- Zig 0.16 migration is blocked cold: both `sailor` and `zuda` `build.zig` call the now-removed
-  `Step.Compile.linkLibC()`, so `zig build` on 0.16 fails before reaching any zr source. See
-  STATE.md for the full probe (79/200 files independently fail, large ArrayList/fs-Io/std.time
-  rewrite once unblocked). Effort estimate: large (5-15 sessions), most of it after the deps
-  unblock.
 - A finished-but-uncommitted feature (advanced retry config: backoff multiplier, jitter,
   max backoff, retry-on codes/patterns) sits in the working tree on `wip/advanced-retry-config`,
   preserved this session rather than lost — see memory/context.md.
