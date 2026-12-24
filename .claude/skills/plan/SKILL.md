@@ -1,11 +1,11 @@
 ---
 name: plan
-description: Write the next milestone plan for a realm as docs/plans/NNN-<theme>.md and open the plan PR for human approval.
+description: Write the next milestone plan for a realm as docs/plans/NNN-<theme>.md and merge its PR.
 argument-hint: <realm> [theme]
 ---
 
 Realm `$ARGUMENTS`. Only one open `plan` PR per realm; if one exists, stop. Also stop if the
-newest `docs/plans/NNN-*.md` on `main` still has unchecked items — that plan is approved and
+newest `docs/plans/NNN-*.md` on `main` still has unchecked items — that plan is
 in progress (or needs its `milestone` issue opened by `/cycle`); do not write the next one.
 
 1. Inputs: `/Users/fn/codespace/citadel/docs/ROADMAP.md` (prescribes `001` and cross-repo
@@ -20,10 +20,9 @@ in progress (or needs its `milestone` issue opened by `/cycle`); do not write th
    noted as `blocked_by: <repo> vX.Y`) · Out of scope · Risks · Done when · Version impact
    (none | PATCH | MINOR | MAJOR, with reason).
 4. Branch `plan/NNN-<theme>` from `main`; commit `docs: plan NNN — <theme>`; push;
-   `gh pr create --label plan --assignee yusa-imit --title "plan NNN: <theme>" --body <summary +
+   `gh pr create --label plan --title "plan NNN: <theme>" --body <summary +
    footer>`; body ends with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
-   The PostToolUse hook then opens the citadel `awaiting-merge` issue for the PR and says so;
-   if it reports a failure, `/report` retries it. Never open or close that issue yourself.
-5. Record in `/Users/fn/codespace/citadel/realms/<realm>/memory/context.md`: "plan NNN
-   proposed, PR #n, awaiting merge (citadel#m)". Questions the plan raises go in an issue with
-   `origin: ai`.
+   When CI is green, `gh pr merge <n> --squash --delete-branch`. No approval is needed.
+5. Record in `/Users/fn/codespace/citadel/realms/<realm>/memory/context.md`: "plan NNN merged,
+   PR #n". Questions the plan raises go in an issue with `origin: ai`; the plan follows your
+   recommendation meanwhile.

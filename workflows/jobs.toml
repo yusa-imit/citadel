@@ -26,10 +26,13 @@ allowedTools = []
 sessionLimitThreshold = 90
 # ── Foundation repos (added 2026-09-05; minutes chosen to avoid the existing jobs) ──
 
+# ── PAUSED by the owner on 2026-12-24, pending a redesign: `enabled = false` on every *-cycle job, so
+#    that `jobs.py apply` does not resume them. Their cwd values name checkouts that no longer exist;
+#    the repos are in citadel/repos/ now. ──
 # ── Kingdom realm cycles: one realm per hour slot, 25-minute timeout.
 #    Foundation (sigil/sirocco/strata/synod) twice a day; the rest once a day. ──
 [jobs.sigil-cycle]
-enabled = true
+enabled = false
 expression = "5 0,12 * * *"
 cwd = "/Users/fn/codespace/sigil"
 model = "sonnet"
@@ -43,7 +46,7 @@ blockTokenLimit = 80000000
 extraArgs = ["--add-dir", "/Users/fn/codespace/citadel", "--settings", "/Users/fn/codespace/citadel/realms/sigil/settings.json", "--strict-mcp-config", "--permission-prompts", "none", "--effort", "high"]
 
 [jobs.sirocco-cycle]
-enabled = true
+enabled = false
 expression = "5 1,13 * * *"
 cwd = "/Users/fn/codespace/sirocco"
 model = "sonnet"
@@ -57,7 +60,7 @@ blockTokenLimit = 80000000
 extraArgs = ["--add-dir", "/Users/fn/codespace/citadel", "--settings", "/Users/fn/codespace/citadel/realms/sirocco/settings.json", "--strict-mcp-config", "--permission-prompts", "none", "--effort", "high"]
 
 [jobs.strata-cycle]
-enabled = true
+enabled = false
 expression = "5 2,14 * * *"
 cwd = "/Users/fn/codespace/strata"
 model = "sonnet"
@@ -71,7 +74,7 @@ blockTokenLimit = 80000000
 extraArgs = ["--add-dir", "/Users/fn/codespace/citadel", "--settings", "/Users/fn/codespace/citadel/realms/strata/settings.json", "--strict-mcp-config", "--permission-prompts", "none", "--effort", "high"]
 
 [jobs.synod-cycle]
-enabled = true
+enabled = false
 expression = "5 3,15 * * *"
 cwd = "/Users/fn/codespace/synod"
 model = "sonnet"
@@ -85,7 +88,7 @@ blockTokenLimit = 80000000
 extraArgs = ["--add-dir", "/Users/fn/codespace/citadel", "--settings", "/Users/fn/codespace/citadel/realms/synod/settings.json", "--strict-mcp-config", "--permission-prompts", "none", "--effort", "high"]
 
 [jobs.zuda-cycle]
-enabled = true
+enabled = false
 expression = "5 4 * * *"
 cwd = "/Users/fn/codespace/zuda"
 model = "sonnet"
@@ -99,7 +102,7 @@ blockTokenLimit = 80000000
 extraArgs = ["--add-dir", "/Users/fn/codespace/citadel", "--settings", "/Users/fn/codespace/citadel/realms/zuda/settings.json", "--strict-mcp-config", "--permission-prompts", "none", "--effort", "high"]
 
 [jobs.sailor-cycle]
-enabled = true
+enabled = false
 expression = "5 17 * * *"
 cwd = "/Users/fn/codespace/sailor"
 model = "sonnet"
@@ -113,7 +116,7 @@ blockTokenLimit = 80000000
 extraArgs = ["--add-dir", "/Users/fn/codespace/citadel", "--settings", "/Users/fn/codespace/citadel/realms/sailor/settings.json", "--strict-mcp-config", "--permission-prompts", "none", "--effort", "high"]
 
 [jobs.zr-cycle]
-enabled = true
+enabled = false
 expression = "5 6 * * *"
 cwd = "/Users/fn/codespace/zr"
 model = "sonnet"
@@ -127,7 +130,7 @@ blockTokenLimit = 80000000
 extraArgs = ["--add-dir", "/Users/fn/codespace/citadel", "--settings", "/Users/fn/codespace/citadel/realms/zr/settings.json", "--strict-mcp-config", "--permission-prompts", "none", "--effort", "high"]
 
 [jobs.silica-cycle]
-enabled = true
+enabled = false
 expression = "5 19 * * *"
 cwd = "/Users/fn/codespace/silica"
 model = "sonnet"
@@ -141,7 +144,7 @@ blockTokenLimit = 80000000
 extraArgs = ["--add-dir", "/Users/fn/codespace/citadel", "--settings", "/Users/fn/codespace/citadel/realms/silica/settings.json", "--strict-mcp-config", "--permission-prompts", "none", "--effort", "high"]
 
 [jobs.zoltraak-cycle]
-enabled = true
+enabled = false
 expression = "5 8 * * *"
 cwd = "/Users/fn/codespace/zoltraak"
 model = "sonnet"
@@ -155,7 +158,7 @@ blockTokenLimit = 80000000
 extraArgs = ["--add-dir", "/Users/fn/codespace/citadel", "--settings", "/Users/fn/codespace/citadel/realms/zoltraak/settings.json", "--strict-mcp-config", "--permission-prompts", "none", "--effort", "high"]
 
 [jobs.citadel-cycle]
-enabled = true
+enabled = false
 expression = "15 9 * * *"
 cwd = "/Users/fn/codespace/citadel"
 model = "sonnet"

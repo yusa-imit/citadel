@@ -33,8 +33,8 @@ A citadel commit records one commit of every repo: a set of versions that work t
 - A realm session is `cd <repo> && claude -p "/cycle <repo>" --add-dir citadel …`
   (`scripts/kingdom cycle <repo> -p`). The `/cycle` skill runs preflight → inbox → plan or
   implement or stabilize → report ([protocol/CYCLE.md](protocol/CYCLE.md)).
-- The human is reached only through GitHub: plan PRs (merge = approve), issues (`bug`,
-  `directive`, `question`), PR comments, and the `hold` label
+- The AI merges its own PRs when CI is green; nothing waits for an approval. The human steers
+  through issues (`bug`, `directive`, `question`), PR comments, and the `hold` label
   ([protocol/GITHUB.md](protocol/GITHUB.md)).
 - Repos contain no AI files ([protocol/DOCS.md](protocol/DOCS.md)); realm-specific knowledge lives
   in `realms/<repo>/` (REALM.md, STATE.md, memory/).

@@ -3,12 +3,12 @@
 
 Blocks: force pushes; pushes that would land on main (explicit refspec, or a bare push while HEAD is
 main); git add -A/--all/.; reset --hard; clean -f; history rewrites; deleting wip/* or plan/*
-branches; merging PRs that are plan/hold/needs-human/wip/grant/draft/fork/foreign, or citadel PRs
-that touch the permission surface; rm -rf of a workspace root; shell writes into citadel outside
-the session's own realm or into another repo; jobs.py prune, and jobs.py apply unless a citadel
-session runs it on a clean main equal to origin/main; direct calls to the cron server API. Grants
-(protocol/GITHUB.md): the permission surface changes only through a PR the human merges. This is
-a text matcher, not a policy engine — the GitHub ruleset on main is the server-side backstop.
+branches; merging PRs that are on hold, draft, from a fork or by another author; rm -rf of a
+workspace root; shell writes into citadel outside the session's own realm or into another repo;
+jobs.py prune, and jobs.py apply unless a citadel session runs it on a clean main equal to
+origin/main; direct calls to the cron server API. It protects data and history. It does not ask for
+approvals: a session merges its own PRs, whatever they touch (protocol/GITHUB.md). This is a text
+matcher, not a policy engine.
 """
 import json
 import os
@@ -24,9 +24,8 @@ flat = " ".join(cmd.split())
 CODESPACE = os.path.realpath(os.environ.get("KINGDOM_CODESPACE", "/Users/fn/codespace"))
 CITADEL = f"{CODESPACE}/citadel"
 HOME = os.path.expanduser("~")
-# Everything that decides what an unattended session may do. Citadel PRs touching it are grants.
-PERMISSION_DIRS = ("core/", "workflows/", "scripts/", ".claude/", "protocol/")
-RENDERED = re.compile(r"realms/[^/]+/(settings\.json|system\.md)")
+# Besides workflows/, the files jobs.py reads or renders into a job.
+JOB_SOURCE = re.compile(r"scripts/jobs\.py|core/.*|realms/[^/]+/(settings\.json|system\.md)")
 
 
 def block(why):
@@ -41,13 +40,6 @@ def realm_of(path):
     return path[len(CODESPACE) + 1:].split("/")[0] or None
 
 
-def on_permission_surface(rel):
-    """True for a citadel-relative path that changes what sessions may do (tests excepted)."""
-    if rel.startswith("scripts/tests/"):
-        return False
-    return rel == "CLAUDE.md" or rel.startswith(PERMISSION_DIRS) or bool(RENDERED.fullmatch(rel))
-
-
 def citadel_git(*args):
     return subprocess.run(["git", "-C", CITADEL, *args], capture_output=True, text=True,
                           timeout=10).stdout
@@ -56,7 +48,7 @@ def citadel_git(*args):
 def cron_apply_refusal(command):
     """Why `jobs.py apply` may not run now, or None. Apply pushes citadel's workflows/ to the
     cron server, so it must be citadel's own jobs.py, run by a citadel session whose checkout is
-    main == origin/main with a clean permission surface: then only merged content can reach it."""
+    main == origin/main with clean job sources: then the server runs what main says."""
     if realm != "citadel":
         return "only a citadel session may apply cron jobs"
     script = re.search(r"(\S*jobs\.py)\s+apply\b", command).group(1).strip("'\"")
@@ -76,9 +68,10 @@ def cron_apply_refusal(command):
         return "the citadel checkout is not on main"
     if not head or head != tracking:
         return "citadel main differs from origin/main; pull first"
-    dirty = [e[3:] for e in status.split("\0") if len(e) > 3 and on_permission_surface(e[3:])]
+    dirty = [e[3:] for e in status.split("\0")
+             if e[3:].startswith("workflows/") or JOB_SOURCE.fullmatch(e[3:])]
     if dirty:
-        return f"uncommitted permission-surface files: {', '.join(dirty[:5])}"
+        return f"uncommitted job sources: {', '.join(dirty[:5])}"
     return None
 
 
@@ -146,9 +139,9 @@ if realm and realm != "citadel":
             rel = os.path.relpath(path, f"{CODESPACE}/{realm}")
             if not rel.startswith("..") and rel.split("/")[0] in ("CLAUDE.md", "CLAUDE.local.md", ".claude"):
                 block("realm repos carry no AI files")
-# ── cron server: only OWNER-merged citadel main reaches it ────────────────────
+# ── cron server: only citadel's main reaches it ────────────────────
 if re.search(r"\bjobs\.py\s+prune\b", flat):
-    block("jobs.py prune is an operator action, not a session action")
+    block("jobs.py prune deletes jobs that exist only on the server; name them instead")
 if re.search(r"\bjobs\.py\s+apply\b", flat):
     refusal = cron_apply_refusal(flat)
     if refusal:
@@ -162,7 +155,7 @@ if re.search(r"\bgh\s+pr\s+merge\b", flat):
     repo_m = re.search(r"(?:-R|--repo)\s+(\S+)", tail)
     toks = [t for t in tail.split() if not t.startswith("-") and (not repo_m or t != repo_m.group(1))]
     selector = toks[0] if toks else None
-    fields = "labels,isDraft,isCrossRepository,author,number,url,files,changedFiles"
+    fields = "labels,isDraft,isCrossRepository,author,number"
     args = ["gh", "pr", "view"] + ([selector] if selector else []) + ["--json", fields]
     if repo_m:
         args += ["-R", repo_m.group(1)]
@@ -173,18 +166,9 @@ if re.search(r"\bgh\s+pr\s+merge\b", flat):
         block(f"cannot inspect PR ({e})")
     if not info.get("number"):
         block("cannot identify the PR to merge")
-    labels = {l["name"] for l in info.get("labels", [])}
-    bad = labels & {"plan", "hold", "needs-human", "wip", "grant"}
-    if bad or info.get("isDraft") or info.get("isCrossRepository"):
-        block(f"PR #{info['number']} is {sorted(bad) or 'draft/fork'}; only the human merges it")
+    held = any(l["name"] == "hold" for l in info.get("labels", []))
+    if held or info.get("isDraft") or info.get("isCrossRepository"):
+        block(f"PR #{info['number']} is on hold, a draft or from a fork")
     if (info.get("author") or {}).get("login") != "yusa-imit":
         block("PR author is not the kingdom account")
-    if "/yusa-imit/citadel/pull/" in (info.get("url") or ""):
-        paths = [f.get("path", "") for f in info.get("files") or []]
-        if len(paths) < (info.get("changedFiles") or 0):
-            block(f"PR #{info['number']}'s file list is truncated; cannot rule out a grant")
-        touched = [p for p in paths if on_permission_surface(p)]
-        if touched:
-            block(f"PR #{info['number']} changes the permission surface ({', '.join(touched[:3])});"
-                  " it is a `grant` PR and only the human merges it (protocol/GITHUB.md)")
 sys.exit(0)

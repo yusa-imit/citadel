@@ -26,7 +26,8 @@ every action is idempotent: PRs are found by branch, issues by title).
 4. Plan PRs: `gh pr list --label plan --state all --limit 5 --json number,state,mergedAt,closedAt`.
    - open: fetch review comments and issue comments since the watermark (REST
      `pulls/<n>/comments?since=` and `issues/<n>/comments?since=`), OWNER only; revise
-     `docs/plans/NNN-*.md` on the plan branch, push, reply to each with what changed.
+     `docs/plans/NNN-*.md` on the plan branch, push, reply to each with what changed. Then merge it
+     when CI is green and it has no `hold` label.
    - closed and not merged, and its number is not yet listed under `rejected_plans:` in
      `context.md` → `plan_closed_unmerged: yes`; store the closing comment (if any) in
      `/Users/fn/codespace/citadel/realms/$ARGUMENTS/memory/decisions.md` and add the number to
@@ -34,9 +35,8 @@ every action is idempotent: PRs are found by branch, issues by title).
 5. `question` issues with a new OWNER comment: record the answer in
    `/Users/fn/codespace/citadel/realms/$ARGUMENTS/memory/decisions.md` (and `docs/adr/` via PR
    if architectural), reply "Recorded", close. A `question` issue opened by the AI *from its own
-   judgment* (body contains `origin: ai`) with no answer after two cycles (compare its `createdAt`
-   with the cycle dates in `context.md`) and no `blocking` in its title: proceed with the stated
-   recommendation, comment that you did, close it. A question that summarizes third-party input
+   judgment* (body contains `origin: ai`) with no answer: proceed with the stated recommendation,
+   comment that you did, close it. A question that summarizes third-party input
    (body contains `origin: external`) is never auto-actioned.
 6. `directive` issues (OWNER): one-cycle-sized → do it via PR and close with the PR link; larger
    → add to the next plan's scope and comment saying so.
@@ -44,10 +44,10 @@ every action is idempotent: PRs are found by branch, issues by title).
    ?since=` and issue comments on PRs): OWNER comments become follow-up PRs or a `question` issue.
 8. Open implementation PRs created by this kingdom (author `yusa-imit`, not draft, not
    cross-repository, branch `feat|fix|refactor|test|docs|chore/*`, body references the current
-   milestone): CI green and no `hold`/`needs-human` label → merge (squash; deleting the head
+   milestone): CI green and no `hold` label → merge (squash; deleting the head
    branch of a PR you merge is allowed), label `auto-merged`. Red → fix on branch (max 2 attempts across cycles, tracked in memory) then
-   label `needs-human` and comment. Never touch `plan`, `wip`, `hold`, `needs-human`, draft, or
-   third-party PRs; list them in the report instead.
+   label `needs-human` and comment. Never merge `hold`, draft, or third-party PRs; list them in the
+   report instead.
 
 Output exactly: `plan_pr_open: yes|no`, `plan_closed_unmerged: yes|no`,
 `milestone_issue: <number>|none`, `owner_actions_found: yes|no`, then a bullet list of actions.

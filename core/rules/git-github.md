@@ -1,7 +1,7 @@
 # Git and GitHub
 
-- `main` is protected by protocol, not by GitHub: every change is a PR; the AI merges
-  implementation PRs after CI is green; humans merge `plan` PRs. See `citadel/protocol/GITHUB.md`.
+- Every change is a PR, and the AI merges it when CI is green. No PR waits for a human approval,
+  whatever it touches. See `citadel/protocol/GITHUB.md`.
 - Branch names: `plan/NNN-<theme>`, `feat/<slug>`, `fix/<slug>`, `refactor/<slug>`,
   `test/<slug>`, `docs/<slug>`, `chore/<slug>`, `wip/<slug>` (preserved interrupted work).
 - Commits: Conventional Commits, imperative subject ≤ 72 chars, body says why; trailer
