@@ -1,9 +1,8 @@
-"""Tests for the merge and cron rules in scripts/hooks/guard_bash.py.
+"""Tests for scripts/hooks/guard_bash.py.
 
-Each test builds a throwaway codespace: a `citadel` git repo with a bare `origin`, a realm
-directory, and a fake `gh` on PATH that answers `gh pr view` from $FAKE_GH_PR. The guard runs as
-a subprocess exactly as the PreToolUse hook does. Run: `python3 -m unittest discover -s
-scripts/tests`.
+Each test copies the guard into a throwaway citadel, a git repo on main, with a fake `gh` on PATH that
+answers `gh pr view` from $FAKE_GH_PR. The guard runs as a subprocess exactly as the PreToolUse hook
+does. Run: `python3 -m unittest discover -s scripts/tests`.
 """
 import json
 import os
@@ -15,29 +14,15 @@ import unittest
 
 SCRIPT = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", "hooks",
                                        "guard_bash.py"))
-SEED = {
-    "core/CONTRACT.md": "contract v1\n",
-    "workflows/jobs.toml": "[jobs.a]\n",
-    "scripts/jobs.py": "# stand-in\n",
-    "docs/ROADMAP.md": "roadmap v1\n",
-}
 FAKE_GH = """#!/usr/bin/env python3
 import os, sys
+with open(os.environ["FAKE_GH_LOG"], "a") as f:
+    f.write(os.path.basename(os.getcwd()) + " " + " ".join(sys.argv[1:]) + "\\n")
 sys.stdout.write(os.environ.get("FAKE_GH_PR", "{}"))
 """
-GIT_ENV = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
-               GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
-               GIT_COMMITTER_EMAIL="t@t")
+GIT_ENV = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
 for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
     GIT_ENV.pop(key, None)
-
-
-def git(cwd, *args):
-    result = subprocess.run(["git", "-C", cwd, *args], capture_output=True, text=True,
-                            env=GIT_ENV)
-    if result.returncode != 0:
-        raise AssertionError(f"git {' '.join(args)} failed: {result.stderr}")
-    return result.stdout.strip()
 
 
 def pr(labels=(), draft=False, fork=False, author="yusa-imit"):
@@ -47,46 +32,35 @@ def pr(labels=(), draft=False, fork=False, author="yusa-imit"):
     })
 
 
-class GuardMergeAndCronTest(unittest.TestCase):
+class GuardTest(unittest.TestCase):
     def setUp(self):
         self.tmp = os.path.realpath(tempfile.mkdtemp())
-        self.codespace = os.path.join(self.tmp, "codespace")
-        self.citadel = os.path.join(self.codespace, "citadel")
-        self.realm = os.path.join(self.codespace, "alpha")
-        os.makedirs(self.realm)
-        origin = os.path.join(self.tmp, "origin.git")
-        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", origin], check=True,
-                       env=GIT_ENV)
-        subprocess.run(["git", "init", "-q", "-b", "main", self.citadel], check=True,
-                       env=GIT_ENV)
-        for rel, text in SEED.items():
-            self.write(rel, text)
-        git(self.citadel, "add", *SEED)
-        git(self.citadel, "commit", "-q", "-m", "seed")
-        git(self.citadel, "remote", "add", "origin", origin)
-        git(self.citadel, "push", "-q", "-u", "origin", "main")
+        self.citadel = os.path.join(self.tmp, "codespace", "citadel")
+        hooks = os.path.join(self.citadel, "scripts", "hooks")
+        os.makedirs(hooks)
+        os.makedirs(os.path.join(self.citadel, "repos", "alpha", "src"))
+        self.script = shutil.copy(SCRIPT, hooks)
+        subprocess.run(["git", "init", "-q", "-b", "main", self.citadel], check=True, env=GIT_ENV)
         bindir = os.path.join(self.tmp, "bin")
         os.makedirs(bindir)
         gh = os.path.join(bindir, "gh")
         with open(gh, "w") as f:
             f.write(FAKE_GH)
         os.chmod(gh, 0o755)
-        self.env = dict(GIT_ENV, KINGDOM_CODESPACE=self.codespace,
-                        PATH=bindir + os.pathsep + os.environ["PATH"])
+        self.gh_log = os.path.join(self.tmp, "gh.log")
+        self.env = dict(GIT_ENV, FAKE_GH_LOG=self.gh_log, PATH=bindir + os.pathsep + os.environ["PATH"])
 
     def tearDown(self):
         shutil.rmtree(self.tmp)
 
     def write(self, rel, text):
-        path = os.path.join(self.citadel, rel)
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w") as f:
+        with open(os.path.join(self.citadel, rel), "w") as f:
             f.write(text)
 
-    def guard(self, command, cwd=None, pr_json=None):
+    def guard(self, command, pr_json=None):
         env = dict(self.env, FAKE_GH_PR=pr_json or "{}")
-        payload = json.dumps({"tool_input": {"command": command}, "cwd": cwd or self.citadel})
-        result = subprocess.run([sys.executable, SCRIPT], input=payload, capture_output=True,
+        payload = json.dumps({"tool_input": {"command": command}, "cwd": self.citadel})
+        result = subprocess.run([sys.executable, self.script], input=payload, capture_output=True,
                                 text=True, env=env)
         return result.returncode, result.stderr
 
@@ -99,55 +73,136 @@ class GuardMergeAndCronTest(unittest.TestCase):
         code, err = self.guard(command, **kw)
         self.assertEqual(code, 0, f"expected no block, got exit {code}: {err}")
 
-    # ── jobs.py apply ────────────────────────────────────────────────────────────────
-    def test_apply_allowed_from_citadel_on_clean_main_equal_to_origin(self):
-        self.assert_allowed("python3 scripts/jobs.py apply --yes")
+    # ── AI attribution ──────────────────────────────────────────────────────────────
+    def test_attribution_blocked_in_the_command(self):
+        trailer = "Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
+        footer = "\U0001F916 Generated with [Claude Code](https://claude.com/claude-code)"
+        for command in (
+            f"git commit -m 'fix: x' -m '{trailer}'",
+            f"git commit -m \"$(cat <<'EOF'\nfix: x\n\n{trailer.lower()}\nEOF\n)\"",
+            f"git -C repos/alpha tag -a v1.0.0 -m '{trailer}'",
+            f"gh pr create --title x --body 'why\n\n{footer}'",
+            "gh pr edit 7 --body 'Generated by Claude'",
+            "gh issue create --title x --body 'https://claude.ai/code/session_1'",
+            f"gh release create v1.0.0 --notes '{footer}'",
+            f"gh -R o/r pr create --title x --body '{footer}'",
+            f"git merge --no-ff feat/x -m '{trailer}'",
+            "gh pr create --title x --body 'Generated using Claude Code'",
+        ):
+            with self.subTest(command=command):
+                self.assert_blocked(command, "no AI attribution")
 
-    def test_apply_blocked_from_a_realm_session(self):
-        self.assert_blocked(f"python3 {self.citadel}/scripts/jobs.py apply --yes",
-                            "only a citadel session", cwd=self.realm)
+    def test_attribution_blocked_in_a_message_file(self):
+        self.write("msg.txt", "fix: x\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n")
+        self.write("repos/alpha/body.md", "Generated with [Claude Code](x)\n")
+        for command in ("git commit -F msg.txt", "git commit --file=msg.txt",
+                        f"git commit -F {self.citadel}/msg.txt",
+                        "gh pr create --title x --body-file msg.txt",
+                        "git commit -aF msg.txt", "git commit -F - < msg.txt",
+                        'gh pr create --title x --body "$(cat msg.txt)"',
+                        'cd "repos/alpha" && git commit -F body.md',
+                        "git -C repos/alpha commit -F body.md",
+                        "gh api repos/o/r/pulls -f title=x -F body=@msg.txt",
+                        "cd repos/alpha && gh pr create --title x --body-file body.md"):
+            with self.subTest(command=command):
+                self.assert_blocked(command, "no AI attribution")
 
-    def test_apply_blocked_off_main(self):
-        git(self.citadel, "switch", "-q", "-c", "chore/x")
-        self.assert_blocked("python3 scripts/jobs.py apply --yes", "not on main")
+    def test_plain_messages_and_human_co_authors_allowed(self):
+        self.write("msg.txt", "fix: x\n\nCo-Authored-By: Jo Lee <jo@example.com>\n")
+        for command in ("git commit -m 'chore: drop the claude settings'", "git commit -F msg.txt",
+                        "git commit -F missing.txt", "gh pr create --title x --body 'why'",
+                        "git log --grep 'Co-Authored-By: Claude'",
+                        "gh pr view 7 --json body | grep -c 'Generated with Claude'",
+                        "grep -rn 'Generated with Claude' ."):
+            with self.subTest(command=command):
+                self.assert_allowed(command)
 
-    def test_apply_blocked_when_main_is_ahead_of_origin(self):
-        self.write("workflows/jobs.toml", "[jobs.a]\n[jobs.b]\n")
-        git(self.citadel, "commit", "-q", "-am", "unmerged")
-        self.assert_blocked("python3 scripts/jobs.py apply --yes", "origin/main")
+    # ── git ─────────────────────────────────────────────────────────────────────────
+    def test_dangerous_git_blocked(self):
+        for command, reason in (
+            ("git push --force origin feat/x", "force push"),
+            ("git push origin +feat/x", "force push"),
+            ("git push origin main", "pushing to main"),
+            ("git push origin HEAD:main", "pushing to main"),
+            ("git push", "checked-out main"),
+            ("git push -u origin HEAD", "checked-out main"),
+            ("for r in alpha; do git -C repos/$r push origin HEAD; done", "by its name"),
+            ("git push --all origin", "pushing to main"),
+            ("git status && git push origin main", "pushing to main"),
+            ("git status\ngit add .", "git add -A"),
+            ("GIT_PAGER=cat git --no-pager reset --hard", "reset --hard"),
+            ("git add -A", "git add -A"),
+            ("git -C repos/alpha add .", "git add -A"),
+            ("git reset --hard HEAD~1", "reset --hard"),
+            ("git clean -fd", "clean -f"),
+            ("git filter-branch --all", "history rewriting"),
+            ("git branch -D wip/x", "never deleted"),
+            ("git push origin --delete plan/001-x", "never deleted"),
+        ):
+            with self.subTest(command=command):
+                self.assert_blocked(command, reason)
 
-    def test_apply_blocked_with_a_modified_job_file(self):
-        self.write("workflows/jobs.toml", "[jobs.a]\n[jobs.b]\n")
-        self.assert_blocked("python3 scripts/jobs.py apply --yes", "workflows/jobs.toml")
+    def test_bare_push_is_judged_by_the_repo_it_runs_in(self):
+        alpha = os.path.join(self.citadel, "repos", "alpha")
+        subprocess.run(["git", "init", "-q", "-b", "feat/x", alpha], check=True, env=GIT_ENV)
+        self.assert_allowed("git -C repos/alpha push")
+        self.assert_allowed("cd repos/alpha && git push")
+        self.assert_blocked("git push", "checked-out main")
+        subprocess.run(["git", "-C", self.citadel, "symbolic-ref", "HEAD", "refs/heads/feat/y"],
+                       check=True, env=GIT_ENV)
+        subprocess.run(["git", "-C", alpha, "symbolic-ref", "HEAD", "refs/heads/main"],
+                       check=True, env=GIT_ENV)
+        self.assert_allowed("git push")
+        self.assert_blocked("git -C repos/alpha push", "checked-out main")
+        self.assert_blocked("cd repos/alpha && git push", "checked-out main")
 
-    def test_apply_blocked_with_an_untracked_job_file(self):
-        self.write("workflows/system/a.md", "sneaky\n")
-        self.assert_blocked("python3 scripts/jobs.py apply --yes", "workflows/system/a.md")
+    def test_ordinary_git_allowed(self):
+        for command in ("git status", "git add scripts/ws.py", "git push -u origin feat/x",
+                        "git reset HEAD~1", "git branch -d feat/x", "git switch -c feat/x",
+                        "git push origin v1.2.0", "git push -u origin feat/main",
+                        "for r in alpha; do git -C repos/$r push -u origin feat/x; done",
+                        "git add a.zig\nzig fmt --check .", "git stash push -m wip",
+                        "git log -- src/push.zig", "git clean -nd",
+                        "git commit -m 'docs: say why git reset --hard is forbidden'",
+                        "git commit -F - <<'EOF'\ndocs: x\n\ngit push origin main; git add .\nEOF",
+                        "git commit -m \"it's fine\" && git push origin feat/x 2>&1 | tail -3"):
+            with self.subTest(command=command):
+                self.assert_allowed(command)
 
-    def test_apply_allowed_with_unrelated_dirty_files(self):
-        self.write("docs/ROADMAP.md", "roadmap v2\n")
-        self.write("realms/alpha/memory/context.md", "cycle 2\n")
-        self.assert_allowed("python3 scripts/jobs.py apply --yes")
+    # ── rm -rf ──────────────────────────────────────────────────────────────────────
+    def test_removing_the_workspace_or_a_repo_blocked(self):
+        for target in ("/", "~", "$HOME", "..", ".", "repos", "repos/alpha", "repos/alpha/",
+                       "repos/*", "*", "-- repos/alpha", self.citadel):
+            with self.subTest(target=target):
+                self.assert_blocked(f"rm -rf {target}", "refusing to remove")
 
-    def test_apply_blocked_for_a_copy_of_jobs_py(self):
-        self.assert_blocked(f"python3 {self.tmp}/jobs.py apply --yes", "scripts/jobs.py")
+    def test_rm_is_judged_by_its_own_arguments_and_directory(self):
+        self.assert_allowed("rm -rf .zig-cache && ls repos/alpha")
+        self.assert_allowed("rm -rf repos/alpha/.zig-cache && cd repos/alpha && zig build")
+        self.assert_allowed("rm -rf .zig-cache\nls repos/alpha")
+        self.assert_allowed("rm -f repos/alpha")
+        self.assert_blocked("cd repos/alpha/src && rm -r ..", "refusing to remove")
 
-    def test_apply_blocked_for_a_relative_path_after_cd(self):
-        self.assert_blocked(f"cd {self.tmp} && python3 scripts/jobs.py apply --yes",
-                            "absolute path")
-
-    def test_prune_blocked_even_on_clean_main(self):
-        self.assert_blocked("python3 scripts/jobs.py prune --yes", "only on the server")
-
-    def test_direct_cron_api_blocked(self):
-        self.assert_blocked("curl -X POST http://localhost:3000/jobs -d '{}'",
-                            "cron server")
+    def test_removing_build_output_allowed(self):
+        for target in ("repos/alpha/.zig-cache", "repos/alpha/zig-out", ".ws/logs", "/tmp/x"):
+            with self.subTest(target=target):
+                self.assert_allowed(f"rm -rf {target}")
 
     # ── gh pr merge ─────────────────────────────────────────────────────────────────
     def test_merge_allowed_without_an_approval(self):
-        for labels in ((), ("plan",), ("grant",), ("needs-human",), ("wip",)):
+        for labels in ((), ("bug",)):
             with self.subTest(labels=labels):
                 self.assert_allowed("gh pr merge 7 --squash", pr_json=pr(labels))
+
+    def test_merge_is_checked_in_the_repo_it_runs_in(self):
+        good = pr()
+        self.assert_allowed("cd repos/alpha && gh pr merge 7 --squash", pr_json=good)
+        self.assert_allowed("gh pr merge 8 -R o/r --squash && gh pr merge 9 --squash", pr_json=good)
+        self.assert_allowed("gh pr merge --squash --delete-branch 2>&1 && git status", pr_json=good)
+        with open(self.gh_log) as f:
+            seen = [line.split(" --json")[0] for line in f]
+        self.assertEqual(seen, ["alpha pr view 7", "citadel pr view 8", "citadel pr view 9",
+                                "citadel pr view"])
 
     def test_merge_blocked_on_hold(self):
         self.assert_blocked("gh pr merge 7 --squash", "on hold", pr_json=pr(["hold"]))

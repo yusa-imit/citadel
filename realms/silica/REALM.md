@@ -38,7 +38,7 @@ zig fmt --check src build.zig
 Local-only: `zig build`, `zig build test`. CI-only: 6-target cross-compile,
 `zig build bench`, fuzz targets (`fuzz.zig`, `wal_fuzz.zig`, `wire_fuzz.zig`)
 and stress/Jepsen-style concurrent tests — these are resource-intensive
-enough that running them locally alongside other kingdom repos' cron jobs has
+enough that running them locally alongside builds of other kingdom repos has
 previously caused system instability; never run them outside CI/Docker.
 
 Stray build/test artifacts accumulate under the repo root (`test_*.db`,
@@ -51,7 +51,7 @@ delete it, don't commit it.
 - No server/ports are involved in the normal build/test loop. The PG-wire
   server (`zig build run -- server --port 5433`) and the TUI browser
   (`zig build run -- --tui`) are separate run modes, not exercised by
-  `zig build test`; nothing needs to be killed between cron sessions under
+  `zig build test`; nothing needs to be killed between sessions under
   normal (non-server-mode) operation.
 - **Concurrency limitation (carried over, not reconfirmed this survey)**: an
   older architecture note states silica does not support concurrent

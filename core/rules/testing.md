@@ -10,5 +10,5 @@
   (failing allocator, short reads, torn writes). Reproduce from `(seed, commit)`.
 - One construction path: tests build components through `testing/fixtures.zig`.
 - Local: `zig build test`. CI only: cross-compile matrix, benchmarks, fuzz campaigns
-  (STABILIZATION may run them when no other Zig build is active).
+  (`/stabilize` may run them when no other Zig build is active).
 - Forbidden tests: `expect(true)`, copied expected values, assertion-free, "does not crash" only.

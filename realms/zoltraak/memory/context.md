@@ -1,7 +1,6 @@
 # zoltraak — context
 
-last_seen_at: 2026-11-17T00:00:00Z
-rejected_plans: []
+> Log of the unattended cycles, closed 2026-12-25. Plans and state are in Linear; add nothing here.
 
 ## Cycle 57 — 2026-11-17 — NOOP (disk gate)
 - Disk 19 GB < 20 GB gate (up from 15 GB last cycle): stopped at preflight, nothing checked (CI, issues,

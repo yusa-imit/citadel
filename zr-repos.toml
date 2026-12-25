@@ -64,7 +64,7 @@ tags = ["service", "zig", "cache"]
 
 # ── Cross-repo dependencies (build order: foundation → lib → tool → service) ─
 # Today's real build.zig.zon deps are: silica→{sailor,zuda}, zr→{sailor,zuda}, zoltraak→{sailor,zuda}.
-# Planned deps (ROADMAP.md) are listed so `zr affected` already respects the target graph.
+# Planned deps (dotted in docs/KINGDOM.md) are listed so `zr affected` already respects the target graph.
 [deps]
 sailor = ["sirocco"]
 zr = ["sailor", "zuda", "sigil", "sirocco"]

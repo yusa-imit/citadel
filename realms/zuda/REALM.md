@@ -11,8 +11,7 @@
 | Consumers | zr, silica, zoltraak (sailor: reference only, not a dependent) |
 | blocked_by | — |
 | CI | Linux tests (8–10 min) + 6 cross-compile targets (`.github/workflows/ci.yml`) |
-| cycle_minutes_max | 22 (full `zig build test` takes 8–10 min locally: run it at most once per cycle) |
-| test_command | `zig test src/<touched file>.zig` (module-level) during the cycle; CI runs the full suite |
+| test_command | `zig test src/<touched file>.zig` (module-level); the full `zig build test` takes 8–10 min locally, CI runs it |
 
 ## What it is
 
@@ -21,7 +20,7 @@ scientific-computing stack: ~60 containers, 24 algorithm families (sorting, grap
 geometry, ML, compression, ...), an `NDArray` with BLAS L1-3 + SIMD auto-dispatch and
 LU/QR/SVD/Cholesky/Eigen, 209 probability distributions, FFT/signal processing, numeric
 integration/ODE/interpolation, and optimization (BFGS/L-BFGS/Nelder-Mead/QP/LP/autodiff), grown
-mostly by an autonomous session loop that adds roughly one new distribution per FEATURE cycle.
+mostly by unattended sessions that added about one distribution each (stopped 2026-12-24).
 Actual scale (445 files, 461,635 LOC in `src/`) is far larger than the stale README/CHANGELOG
 claim (8 distributions, 4600 tests — real numbers are 209 and ~22.3k `test "` blocks); `zig
 build` and `zig build test` both pass locally. Full survey: `STATE.md`.
@@ -71,12 +70,11 @@ TDD cycle (branch the criterion on `forest_type`) before other work touches that
   (4300 LOC today) + LRU buffer pool + deadlock-detection DFS; `zoltraak` needs
   SortedSet->SkipList/RBTree + HyperLogLog + geohash/haversine + glob + LRU expiry; `sailor` is
   TUI-specific and reference-only, not a migration target. Protocol: read the consumer's current
-  implementation first, design for a minimal-diff migration, then file
-  `chore: migrate to zuda for <DS>` on the consumer repo, labels `migration,from:zuda`.
+  implementation first, design for a minimal-diff migration, and do both
+  sides in one session, one PR per repo.
 - **Local `zr` tool**: `zr.toml` at repo root drives `zr run build|test|check` as an optional
-  local convenience; it is independent of the citadel cycle, which drives this repo with plain
-  `zig build`/`zig build test`. File `zr` bugs found while using it on `yusa-imit/zr`, labels
-  `bug,from:zuda` / `feature-request,from:zuda`.
+  local convenience; citadel sessions use plain `zig build`/`zig build test`.
+  File `zr` bugs found while using it in the zr project in Linear.
 
 ## Layout
 

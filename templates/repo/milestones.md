@@ -1,7 +1,7 @@
 # {{NAME}} — Milestones
 
-> Inherited roadmap, frozen at the kingdom restructure. New work is planned in `docs/plans/NNN-*.md` via plan PRs.
-> 상세 요구사항: `docs/PRD.md`. 진행 상황은 이 파일의 체크박스가 단일 진실이다.
+> Inherited roadmap, frozen at the kingdom restructure. New work is planned in Linear.
+> 상세 요구사항: `docs/PRD.md`. 진행 상황은 Linear에서 관리한다.
 
 ## 현재 상태
 

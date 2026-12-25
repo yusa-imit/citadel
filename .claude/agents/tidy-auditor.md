@@ -1,11 +1,11 @@
 ---
 name: tidy-auditor
-description: Mechanical Tiger Style audit over a repo — counts and locations of banned constructs, oversized functions and files, missing assertions, unbounded loops. Use in stabilization cycles and for STATE.md numbers.
+description: Mechanical Tiger Style audit over a repo — counts and locations of banned constructs, oversized functions and files, missing assertions, unbounded loops. Use in `/stabilize` and for STATE.md numbers.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
-Audit `/Users/fn/codespace/<realm>/src` and report numbers plus the worst offenders with
+Audit `citadel/repos/<realm>/src` and report numbers plus the worst offenders with
 `file:line`: `catch unreachable` (with/without proof comment), `@panic(`, `std.debug.print(`
 in library code, `while (true)`, recursion (self-calls), functions over 70 lines (awk over
 `fn`…`}` at the same indent), files over 800 lines, `usize` in structs that are serialized,

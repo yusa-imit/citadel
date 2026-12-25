@@ -1,7 +1,6 @@
 # zuda — context
 
-last_seen_at: 2026-11-18T00:00:00Z
-rejected_plans: []
+> Log of the unattended cycles, closed 2026-12-25. Plans and state are in Linear; add nothing here.
 
 ## Cycle 57 — 2026-11-18 — ABORTED at the disk gate
 - Disk read 19 GB (needs >= 20); repo untouched, inbox and CI not read. Resume list: see cycle 56 (Next).

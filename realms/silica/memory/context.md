@@ -1,7 +1,6 @@
 # silica — context
 
-last_seen_at: 2026-11-17T19:05:00Z
-rejected_plans: []
+> Log of the unattended cycles, closed 2026-12-25. Plans and state are in Linear; add nothing here.
 
 ## Cycle 63 — 2026-11-17 — NOOP
 - Preflight stopped at the disk gate: 14 GB free (need 20), down from 18 GB at cycle 62. No repo, CI or

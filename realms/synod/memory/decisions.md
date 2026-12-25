@@ -14,4 +14,4 @@ components live under `src/adapters/` and are opt-in.
 **Consequences**: No dependency cycles across the kingdom. Some functionality (e.g.
 compression, event-driven watchers) is deferred until it can be implemented in-tree or
 provided through an adapter. `build.zig.zon` `.dependencies = .{}` — keep it that way; any
-addition needs a plan (per `citadel/core/CONTRACT.md` #7).
+addition needs a plan (per `citadel/core/rules/00-kingdom.md`).

@@ -10,6 +10,6 @@ model: haiku
 policy: keep whatever native runners a repo already has (sailor runs macOS and Windows; sigil and
 sirocco run macOS); the foundation template uses `ubuntu-latest` for tests plus six cross-compile
 targets. "The job was not acquired by Runner" means that GitHub had no macOS runner free: rerun the
-failed job, nothing is broken. Never remove a native runner without a plan item.
+failed job, nothing is broken. Never remove a native runner without an issue that says why.
 `paths-ignore` must include `docs/**`, `*.md`. State why in every workflow commit. Releases:
 `gh release create`.

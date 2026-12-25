@@ -17,5 +17,5 @@
   `scripts/ws.py pins` lists every pin and `pins --check` fails when they differ.
 - Tagging: `git tag -a vX.Y.Z -m "Release vX.Y.Z"`, `gh release create` with the changelog
   section. Then `scripts/ws.py bump <repo>` repins the consumers, one PR each, in the same
-  session. Open a `migration` issue (label `from:<repo>`) only for a consumer that cannot take
-  the release yet, and list the API changes it must absorb.
+  session. Open a Linear issue in the consumer's project only when it cannot take the
+  release yet, and list the API changes it must absorb.

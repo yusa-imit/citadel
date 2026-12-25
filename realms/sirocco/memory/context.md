@@ -1,7 +1,6 @@
 # sirocco — context
 
-last_seen_at: 2026-11-17T00:00:00Z
-rejected_plans: []
+> Log of the unattended cycles, closed 2026-12-25. Plans and state are in Linear; add nothing here.
 
 ## Cycle 92 — 2026-11-16 — FEATURE
 - Preflight MISTAKE: disk was 18 GB (< 20 gate); I misread it and ran a full cycle. No harm (disk 17 GB after);

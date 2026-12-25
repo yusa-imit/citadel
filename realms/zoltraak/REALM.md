@@ -41,8 +41,8 @@ Run notes:
   overflow: `Storage` is 1.87 MB and each test keeps several copies on the 16 MB main-thread stack.
   They pass on Linux and with `-Doptimize=safe`. A third crashing binary is a regression.
 - Cross-compile (6 targets), `redis-benchmark` throughput/latency, stress tests, and shell/
-  differential tests against real Redis are CI/Docker-only — never run them from a local cron
-  session; they can exhaust local resources when multiple kingdom repos' cron jobs overlap.
+  differential tests against real Redis are CI/Docker-only — never run them locally;
+  they can exhaust local resources when several kingdom repos build at once.
 - `zig-pkg/` (extracted dependency sources from a local build) is a build artifact; ensure
   it stays out of git.
 

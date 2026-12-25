@@ -10,9 +10,6 @@
 | Depends on | none — Zig std only (`build.zig.zon` `.dependencies = .{}`) |
 | Consumers | sailor, zr, silica, zoltraak (planned, dotted in `KINGDOM.md`) · synod (adapter) |
 | blocked_by | — |
-| periodic_stabilization | off — overrides `protocol/CYCLE.md` §0.2 (`n % 5 == 0`); a |
-| | scheduled sweep would audit stubs while plan 001 is still in flight. Red CI and an open |
-| | OWNER `bug` issue still force STABILIZATION. |
 | CI | Linux tests + 6 cross-compile targets (`.github/workflows/ci.yml`) |
 
 ## What it is
@@ -64,9 +61,8 @@ concern, assembled only in `src/runtime.zig`.
 - Servers shut down gracefully: stop accepting -> drain in-flight -> force close, in order.
 - File size cap: 800 lines, one concept per file (stricter than the kingdom's per-function
   line-count rule).
-- `docs/plans/000-inherited.md` carries a per-item supersession table against the ADR;
-  `docs/plans/NNN-*.md` (plan 002+) is the source of truth for what's actually being built
-  next, not `000-inherited.md`'s original checklists.
+- `docs/plans/` is history (`000-inherited.md` carries a per-item supersession table against the ADR).
+  What is built next is in Linear.
 
 ## Layout
 
