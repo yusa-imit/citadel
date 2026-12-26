@@ -27,8 +27,8 @@
 | [zuda](https://github.com/yusa-imit/zuda) | Library | ~60 containers, 24 algorithm families, 209 distributions, NDArray/linalg/stats/FFT/optimize, ML (461k LOC) | v3.0.0 |
 | [sailor](https://github.com/yusa-imit/sailor) | Library | TUI framework, 140 widgets, CLI toolkit (150k LOC) | v4.0.0 |
 | [zr](https://github.com/yusa-imit/zr) | Tooling | Task runner + toolchain manager + monorepo + MCP/LSP server (112k LOC) | v1.114.0 |
-| [silica](https://github.com/yusa-imit/silica) | Service | Embedded/server RDBMS, SQL:2016, MVCC, PG wire, replication (184k LOC) | v1.0.1 |
-| [zoltraak](https://github.com/yusa-imit/zoltraak) | Service | Redis-compatible store, 500+ commands, RESP2/3, cluster, Lua (141k LOC) | v0.2.14 |
+| [silica](https://github.com/yusa-imit/silica) | Service | Experimental. Relational database in one file, as a library or behind the PostgreSQL protocol | v1.0.1 |
+| [zoltraak](https://github.com/yusa-imit/zoltraak) | Service | Experimental. Store in memory with the commands of Redis 7.0, one server with replicas to read | v0.2.14 |
 
 All nine are on Zig 0.17.1 since 2026-12-24. Roadmaps, open bugs and decisions: Linear, team `KOZ`, one
 project per repo.
@@ -47,17 +47,12 @@ graph BT
   silica[silica]
   zoltraak[zoltraak]
 
-  synod -.->|adapter| sirocco
   synod -.->|adapter| strata
-  sailor -.-> sirocco
   zr --> sailor
   zr --> zuda
   zr -.-> sigil
-  zr -.-> sirocco
   silica --> sailor
   silica --> zuda
-  silica -.-> sigil
-  silica -.-> sirocco
   silica -.-> strata
   silica -.-> synod
   zoltraak --> sailor
@@ -68,8 +63,18 @@ graph BT
   zoltraak -.-> synod
 ```
 
-Solid = dependency that exists today in `build.zig.zon`. Dotted = an idea from the
-first roadmap that nothing implements; whether it stays is decided in Linear.
+Solid = dependency that exists today in `build.zig.zon`. Dotted = decided on 2026-12-25 and not
+there yet. The foundation repos exist to be used by the layers above, and are connected in this order:
+
+1. **sigil** reads the config files of zr, then the one of zoltraak.
+2. **strata** takes the log of zoltraak, then the storage layer of silica's server.
+3. **synod** replicates zoltraak on three nodes, then silica. All data goes through its log.
+4. **sirocco** comes last, under zoltraak, if a measurement shows that it does better than the threads
+   of std.
+
+A connection waits for the layer above it: silica and zoltraak have to be right on one machine first.
+The whole order with its reasons is in Linear, in the document "방향과 순서 (2026-12-25)" of the
+project `citadel`.
 
 ## Rules of the realm
 
