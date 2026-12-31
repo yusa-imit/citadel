@@ -10,9 +10,9 @@ end; a finding you do not fix becomes an issue in the realm's Linear project. Ti
 `\bassert\(` (any spelling).
 
 1. CI: last 5 runs; any red → fix first.
-2. Tiger Style audit (`tidy-auditor`, sonnet): counts of `catch unreachable` without a proof
-   comment, `@panic` in library code, `std.debug.print` in library code, `while (true)` outside
-   event loops, functions > 70 lines, files > 800 lines, `usize` in formats, missing `//!`.
+2. Tiger Style audit: `python3 scripts/ws.py tidy <realm> --all` tells the old findings too, and
+   `tidy-auditor` (sonnet) looks for what the tool cannot see: files > 800 lines, recursion,
+   missing assertions, `usize` in formats that are written field by field.
    Fix one class per PR, smallest-diff-first.
 3. Test quality (`test-writer`): remove always-pass assertions, add negative-space cases,
    make sure every declared error variant is provoked by a test, leak checks.

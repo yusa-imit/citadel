@@ -33,6 +33,26 @@ jobs:
       - name: Test
         run: zig build test
 
+  tidy:
+    name: Tidy
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v5
+        with:
+          repository: yusa-imit/citadel
+          path: .citadel
+          sparse-checkout: scripts
+      - name: Install Zig
+        uses: mlugg/setup-zig@v2 # reads minimum_zig_version from build.zig.zon
+      - name: Check what this pull request adds
+        run: |
+          base=$(git merge-base "origin/$GITHUB_BASE_REF" HEAD)
+          zig run .citadel/scripts/tidy.zig -- . --since "$base"
+
   cross-compile:
     name: Cross-compile (${{ matrix.target }})
     runs-on: ubuntu-latest

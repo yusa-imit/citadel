@@ -11,6 +11,7 @@ python3 scripts/ws.py setup              after a fresh clone: check out submodul
 python3 scripts/ws.py sync | status      update the repos | one row per repo
 python3 scripts/ws.py test --affected    changed repos + consumers built against the change
 python3 scripts/ws.py pins | bump <lib>  see | update dependency pins
+python3 scripts/ws.py tidy               the rules of tiger-style.md, over what the repos changed
 python3 scripts/ws.py zig <repo> <args>  run the right Zig inside a repo
 python3 -m unittest discover -s scripts/tests    tests for the tool and the hooks
 ```
@@ -35,7 +36,8 @@ protocol/                LINEAR.md · DOCS.md · VERSIONING.md
 .claude/skills/          plan · implement · stabilize · review · release · migrate-zig ·
                          status · integrate · new-realm
 realms/<repo>/           REALM.md · STATE.md · memory/ (what the code does not show)
-scripts/ws.py            cross-repo tool: sync, status, test, pins, bump
+scripts/ws.py            cross-repo tool: sync, status, test, tidy, pins, bump
+scripts/tidy.zig         the checker behind `ws.py tidy`; the CI of each repo runs it from here
 scripts/hooks/           guard_bash.py (before Bash) · zig_fmt.py (after an edit)
 scripts/scaffold.py      new component repo from specs/ + templates/
 docs/KINGDOM.md          map; the roadmap is in Linear (protocol/LINEAR.md)
