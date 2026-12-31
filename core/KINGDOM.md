@@ -109,7 +109,7 @@ core rule for that repo when they cite it and say why.
 | Need | Path |
 |---|---|
 | Source of each repo | `citadel/repos/<repo>/` |
-| Repo identity, build/test commands, quirks | `citadel/realms/<repo>/REALM.md` |
+| Repo identity, build/test commands, quirks | `citadel/realms/<repo>/REALM.md` (none for sirocco, which nothing uses: its README says what it is) |
 | Realm state survey | `citadel/realms/<repo>/STATE.md` |
 | Realm memory | `citadel/realms/<repo>/memory/` |
 | Roadmap, bugs, decisions | Linear, team `KOZ`, the repo's project |
