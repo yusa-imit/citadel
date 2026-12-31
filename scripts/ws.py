@@ -8,6 +8,7 @@
     scripts/ws.py bump <lib> [tag] [--only a,b]   # repin consumers to a release tag (default: newest)
     scripts/ws.py test <repo>... [--local]   # zig build test; --local builds against repos/ instead of the pins
     scripts/ws.py test --affected            # changed repos, plus their consumers built against the change
+    scripts/ws.py tidy [repo]... [--all]     # the rules of tiger-style.md, over what differs from origin/main
     scripts/ws.py zig <repo> <args>...       # run the Zig version that repo needs, inside that repo
 
 Dependencies are read from each build.zig.zon; nothing here duplicates them. `--local` uses
@@ -347,6 +348,31 @@ def cmd_test(args):
     sys.exit(1 if failed or (skipped and not args.affected) else 0)
 
 
+def tidy(path, tool, everything):
+    """(found something, what the checker says) for what the checkout has and origin/main has not."""
+    since = [] if everything else ["--since", git(path, "merge-base", "origin/main", "HEAD")]
+    r = subprocess.run([tool, str(path), *since], capture_output=True, text=True)
+    return r.returncode != 0, r.stdout + r.stderr
+
+
+def build_tidy(zig):
+    tool = LOGS.parent / "tidy"
+    tool.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run([zig, "build-exe", ROOT / "scripts" / "tidy.zig", f"-femit-bin={tool}"], check=True)
+    return tool
+
+
+def cmd_tidy(args):
+    repos, manifests = load()
+    names = select(args.repos, repos) or list(repos)
+    tool = build_tidy(zig_for(names[0], manifests, toolchains()))
+    with concurrent.futures.ThreadPoolExecutor() as pool:
+        results = list(pool.map(lambda n: tidy(repos[n], tool, args.all), names))
+    for _, text in results:
+        print(text, end="")
+    sys.exit(1 if any(found for found, _ in results) else 0)
+
+
 def cmd_zig(args):
     repos, manifests = load()
     select([args.repo], repos)
@@ -374,6 +400,10 @@ def main():
     s.add_argument("--local", action="store_true")
     s.add_argument("--jobs", type=int, default=2)
     s.set_defaults(fn=cmd_test)
+    s = sub.add_parser("tidy")
+    s.add_argument("repos", nargs="*")
+    s.add_argument("--all", action="store_true", help="old findings too")
+    s.set_defaults(fn=cmd_tidy)
     s = sub.add_parser("zig")
     s.add_argument("repo")
     s.add_argument("args", nargs=argparse.REMAINDER)

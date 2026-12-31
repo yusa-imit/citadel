@@ -141,10 +141,8 @@ Testing: `testing.md`. Layering and dependencies: `00-kingdom.md`. Commits and P
 
 1. **70 lines per function, 100 columns per line, 4 spaces, `zig fmt`.** Both limits are
    physical: a function that fits on one screen, a line narrow enough to show two copies of the
-   code side by side. Braces on every `if` that does not fit on one line. The cap is hard for
-   every function; existing offenders live in a checked-in `tidy_baseline.txt`
-   (`path:function:lines`) that may only shrink — a listed function that grows, or a new long
-   function, fails `tidy`. Reference: `citadel/templates/tidy/`.
+   code side by side. Braces on every `if` that does not fit on one line. `tidy`
+   refuses a new function over the cap and an old one that grows (section 5).
 2. **Push `if`s up and `for`s down.** The parent owns every `switch` and `if`; helpers take
    resolved primitives and return values the parent applies, rather than mutating `self`.
    Branching smeared across a call chain makes the state machine invisible; concentrated, it is
@@ -228,8 +226,13 @@ optimization modes (your user picks the mode), and `///` discipline (it is the w
 
 ## 5. Mechanical checks
 
-A reviewer runs these by hand; a `tidy` test runs them in CI, alongside dead declarations, dead
-files, untracked imports, and `defer` newlines. Every hit is a finding until a comment says why.
+`python3 scripts/ws.py tidy [repo]` checks those that need no reviewer: errors compared, `anyerror`,
+`catch unreachable`, `else => unreachable`, `@panic`, `while (true)`, debug leftovers, `Self`, an `Io`
+that a library makes for itself, `usize` in an `extern` or `packed` struct, the `//!` header, and the
+two limits. `scripts/tidy.zig` is the only copy, and the CI of each repo runs it from here. It tells
+what a change adds, never what was there before, so there is no list of exceptions.
+
+The rest is for the reviewer. Every hit is a finding until a comment says why.
 
 | Pattern (over `src/`) | Flags | Replacement |
 |---|---|---|
@@ -254,7 +257,7 @@ files, untracked imports, and `defer` newlines. Every hit is a finding until a c
 | first line is not `//!` | module states no contract | add the `//!` header |
 | `alloc`/`append` outside `init` | allocation after init | pre-allocate, or `error.OutOfSpace` |
 | `setRuntimeSafety(false)` | safety off without evidence | benchmark and comment, or revert |
-| line > 100, function > 70 lines | limits | split; old offenders via a shrinking baseline |
+| line > 100, function > 70 lines | limits | split |
 
 Stronger than grep: run the suite under a `FailingAllocator` past `init` to prove the
 no-allocation contract, and run one seed twice diffing byte-for-byte to prove determinism.

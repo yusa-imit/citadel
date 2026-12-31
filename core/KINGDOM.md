@@ -96,7 +96,8 @@ core rule for that repo when they cite it and say why.
 - TDD, always: a failing test exists before the implementation. Subagents: `test-writer`,
   `zig-developer`, `code-reviewer`, `architect` (from `citadel/.claude/agents`).
 - Never `git add -A`. Never force-push. Never edit generated files by hand.
-- `zig build test` and `zig fmt --check` green before every commit. Push only via PR.
+- `zig build test`, `zig fmt --check` and `scripts/ws.py tidy <repo>` green before every commit. Push
+  only via PR.
 - Model policy for subagents: `opus` for architecture and planning judgment, `sonnet` for
   implementation, tests, review, `haiku` for git and CI chores. At most 4 subagents at once.
 - Memory: `citadel/realms/<repo>/memory/` is the durable memory for that repo. Record what the
