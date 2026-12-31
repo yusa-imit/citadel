@@ -3,7 +3,7 @@
 # foundation repos — on a branch, never on a dirty tree, never directly on main.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
-for n in sigil sirocco strata synod; do
+for n in sigil strata synod; do
   repo="$here/repos/$n"
   if ! git -C "$repo" diff --quiet || [ "$(git -C "$repo" symbolic-ref --short HEAD)" != main ]; then
     echo "$n: skipped (dirty tree or not on main)"; continue
